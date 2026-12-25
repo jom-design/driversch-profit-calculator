@@ -46,6 +46,22 @@ class TripOfferParserTest {
         assertEquals(FareMode.UNKNOWN, offer.fareMode)
     }
 
+    @Test fun `Careem parser handles explicitly labelled fields in a synthetic fixture`() {
+        val provider = ProviderRegistry.forPackage("com.careem.adma")
+        assertTrue(provider != null)
+        assertEquals("careem", provider!!.id)
+        val offer = TripOfferParser.parse(
+            provider,
+            "Careem Captain trip request",
+            "Captain fare: 110 EGP; pickup distance: 2 km; trip distance: 14 km; trip duration: 30 min",
+        )
+        assertEquals(110.0, offer.fare.value!!, 0.001)
+        assertEquals(2.0, offer.pickupDistanceKm.value!!, 0.001)
+        assertEquals(14.0, offer.distanceKm.value!!, 0.001)
+        assertEquals(30.0, offer.durationMinutes.value!!, 0.001)
+        assertFalse(provider.payloadVerified)
+    }
+
     @Test fun `DiDi parser handles explicitly labelled English units`() {
         val offer = TripOfferParser.parse(
             ProviderRegistry.forId("didi")!!,
