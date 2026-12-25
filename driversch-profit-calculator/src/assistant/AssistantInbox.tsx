@@ -20,7 +20,7 @@ interface Props {
 }
 
 const providerLabels: Record<RideProvider, string> = {
-  uber: 'Uber', didi: 'DiDi', indrive: 'inDrive', unknown: 'غير محدد'
+  uber: 'Uber', careem: 'Careem', didi: 'DiDi', indrive: 'inDrive', unknown: 'غير محدد'
 }
 const statusLabels: Record<InboxItem['status'], string> = {
   received: 'وصل حديثًا', parsed: 'تم التحليل', 'needs-review': 'في انتظار المراجعة',
@@ -248,7 +248,7 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
               <span className={`inbox-status status-${selected.status}`}>{t(statusLabels[selected.status] as TranslationKey, locale)}</span></div>
             <label className="inbox-field"><span>{t('تطبيق النقل', locale)}</span><select value={selected.draft.provider} disabled={selected.status === 'confirmed' || selected.status === 'rejected' || selected.status === 'transferred'}
               onChange={event => setProvider(selected, event.target.value as RideProvider)}>
-              <option value="unknown">{t('غير محدد — اختر يدويًا', locale)}</option><option value="uber">Uber</option><option value="didi">DiDi</option><option value="indrive">inDrive</option>
+              <option value="unknown">{t('غير محدد — اختر يدويًا', locale)}</option><option value="uber">Uber</option><option value="careem">Careem</option><option value="didi">DiDi</option><option value="indrive">inDrive</option>
             </select></label>
             {selected.draft.nativeAnalysis && <NativeAnalysisCard analysis={selected.draft.nativeAnalysis} locale={locale} />}
             <div className="inbox-fields">
