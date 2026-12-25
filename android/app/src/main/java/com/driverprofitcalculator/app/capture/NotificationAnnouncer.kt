@@ -22,7 +22,8 @@ class NotificationAnnouncer(context: Context) : TextToSpeech.OnInitListener {
         val text = NotificationSpeechText.build(appLabel, title, body) ?: return
         main.post {
             if (prefs.getString("last_event", null) == eventId) return@post
-            if (!NotificationSpeechPreferences.shouldSpeak(appContext, packageName)) return@post\n            if (ready) speak(eventId, text) else if (pending.size < 8) pending.addLast(Triple(eventId, packageName, text))
+            if (!NotificationSpeechPreferences.shouldSpeak(appContext, packageName)) return@post
+            if (ready) speak(eventId, text) else if (pending.size < 8) pending.addLast(Triple(eventId, packageName, text))
         }
     }
 
