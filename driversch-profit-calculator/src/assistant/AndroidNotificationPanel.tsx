@@ -6,6 +6,7 @@ import { t, translateMessage, type TranslationKey } from '../lib/i18n'
 
 interface NativeBridge {
   getStatusJson: () => string
+  runSyntheticUberParserTest: () => string
   getPendingNotificationsJson: () => string
   acknowledgeNotification: (id: string) => boolean
   setProviderEnabled: (id: string, enabled: boolean) => boolean
@@ -67,6 +68,7 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
   const [announcementProviders, setAnnouncementProviders] = useState<AnnouncementProvider[]>([])
   const [message, setMessage] = useState<TranslationKey | ''>('')
   const [importedCount, setImportedCount] = useState<number | null>(null)
+  const [syntheticResult, setSyntheticResult] = useState<{passed:boolean;syntheticOnly?:boolean;stage?:string}|null>(null)
   const [busy, setBusy] = useState(false)
   const syncInProgress = useRef(false)
   const onImportRef = useRef(onImport)
@@ -180,7 +182,12 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
       <summary>{t('تشخيص استقبال الإشعارات', locale)}</summary>
       <p>{t('عدادات محلية إجمالية؛ لا تعرض نصوص الإشعارات أو بيانات الرحلات.', locale)}</p>
       <dl>
-        <div><dt>{t('أحداث وصلت لخدمة Android', locale)}</dt><dd>{status.captureCounters.received ?? 0}</dd></div>
+        <div><dt>{t('أحداث وصلت لخدمة Android', locale)}</dt><dd>{status.captureCounters.listenerReceived ?? 0}</dd></div>
+        <div><dt>{t('إشعارات Uber المستقبلة', locale)}</dt><dd>{status.captureCounters.uberReceived ?? 0}</dd></div>
+        <div><dt>{t('إشعارات Careem المستقبلة', locale)}</dt><dd>{status.captureCounters.careemReceived ?? 0}</dd></div>
+        <div><dt>{t('إشعارات DiDi المستقبلة', locale)}</dt><dd>{status.captureCounters.didiReceived ?? 0}</dd></div>
+        <div><dt>{t('إشعارات inDrive المستقبلة', locale)}</dt><dd>{status.captureCounters.indriveReceived ?? 0}</dd></div>
+        <div><dt>{t('عروض اجتازت اكتشاف نوع الرحلة', locale)}</dt><dd>{status.captureCounters.offerCandidate ?? 0}</dd></div>
         <div><dt>{t('عروض تم حفظها', locale)}</dt><dd>{status.captureCounters.stored ?? 0}</dd></div>
         <div><dt>{t('تحديثات عروض محفوظة', locale)}</dt><dd>{status.captureCounters.updated ?? 0}</dd></div>
         <div><dt>{t('تطبيقات غير معروفة للخدمة', locale)}</dt><dd>{status.captureCounters.unsupportedPackage ?? 0}</dd></div>
@@ -188,7 +195,19 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
         <div><dt>{t('إشعارات لم تطابق كلمات العروض', locale)}</dt><dd>{status.captureCounters.notRelevant ?? 0}</dd></div>
         <div><dt>{t('فشل تحليل العرض', locale)}</dt><dd>{status.captureCounters.parserFailure ?? 0}</dd></div>
         <div><dt>{t('فشل الحفظ أو المعالجة', locale)}</dt><dd>{(status.captureCounters.persistenceFailure ?? 0) + (status.captureCounters.processingException ?? 0)}</dd></div>
+        <div><dt>{t('نجاح الاختبار الاصطناعي', locale)}</dt><dd>{status.captureCounters.syntheticTestPassed ?? 0}</dd></div>
+        <div><dt>{t('فشل الاختبار الاصطناعي', locale)}</dt><dd>{status.captureCounters.syntheticTestFailed ?? 0}</dd></div>
       </dl>
+      <p>{t('آخر حدث مستلم', locale)}: {status.captureCounters.lastEventAtMillis ? new Date(status.captureCounters.lastEventAtMillis).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : t('لا يوجد', locale)}</p>
+      <p>{t('آخر خطأ تقني', locale)}: {status.captureCounters.lastErrorCode || t('لا يوجد', locale)} {status.captureCounters.lastErrorAtMillis ? '· ' + new Date(status.captureCounters.lastErrorAtMillis).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : ''}</p>
+      <button type="button" className="subtle-btn" onClick={() => {
+        try {
+          const result = JSON.parse(bridge.runSyntheticUberParserTest()) as {passed:boolean;syntheticOnly?:boolean;stage?:string}
+          setSyntheticResult(result)
+          refresh()
+        } catch { setSyntheticResult({passed:false,stage:'bridge'}) }
+      }}>{t('اختبار Uber اصطناعي', locale)}</button>
+      {syntheticResult && <p role="status">{syntheticResult.passed ? t('نجح اختبار Parser الاصطناعي؛ هذا لا يثبت استقبال إشعار Uber حقيقي.', locale) : t('فشل اختبار Parser الاصطناعي', locale)} · {syntheticResult.stage}</p>}
     </details>}
     {(status?.queuedEvents ?? 0) > 0 && <p className="android-capture-message" role="status">{t('إشعارات بانتظار المعالجة', locale)}: {status?.queuedEvents}</p>}
     {(status?.captureCounters?.duplicate ?? 0) > 0 && <p className="android-capture-message" role="status">{t('تم تجاهل إشعارات مكررة ولم تُعالج مرتين', locale)}: {status?.captureCounters?.duplicate}</p>}
@@ -239,6 +258,7 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
         </label>)}
       </div>
     </div>
+    <p className="android-capture-note">{t('إذن Notification Access لا يفعّل مصدر Uber تلقائيًا؛ يجب تشغيل مفتاح Uber أدناه أيضًا. إذا كان العداد صفرًا بعد وصول إشعار جديد، فالإشعار لم يصل إلى Listener أو لم ينشره Uber كنص إشعار Android.', locale)}</p>
     <div className="android-provider-list">
       {providers.map(provider => <label key={provider.id} className="android-provider">
         <span>{provider.label}{provider.id === 'didi' && <small className="android-provider-note"> {t('غير مُتحقق منه على جهاز حقيقي؛ الالتقاط معطّل افتراضيًا', locale)}</small>}</span>
