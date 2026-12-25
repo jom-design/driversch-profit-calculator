@@ -73,9 +73,28 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
   const [sourceText, setSourceText] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [minFareFilter, setMinFareFilter] = useState('')
+  const [maxPickupFilter, setMaxPickupFilter] = useState('')
+  const [minNetProfitFilter, setMinNetProfitFilter] = useState('')
   const capabilities = detectBrowserCapabilities(window as unknown as BrowserRuntimeLike)
   const selected = useMemo(() => items.find(item => item.id === selectedId) ?? null, [items, selectedId])
   const active = items.filter(item => item.status !== 'dismissed' && item.status !== 'rejected' && item.status !== 'transferred')
+  const classifyOffer = (item: InboxItem): 'match' | 'below' | 'incomplete' => {
+    const fare = item.draft.fields.fare.value
+    const pickup = item.draft.fields.pickupDistanceKm.value
+    const minFare = minFareFilter.trim() === '' ? null : Number(minFareFilter)
+    const maxPickup = maxPickupFilter.trim() === '' ? null : Number(maxPickupFilter)
+    const minNet = minNetProfitFilter.trim() === '' ? null : Number(minNetProfitFilter)
+    if ([minFare, maxPickup, minNet].some(value => value !== null && (!Number.isFinite(value) || value < 0))) return 'incomplete'
+    if (minFare !== null && fare === null) return 'incomplete'
+    if (maxPickup !== null && pickup === null) return 'incomplete'
+    if (minNet !== null && item.draft.nativeAnalysis?.netProfit == null) return 'incomplete'
+    if (minFare !== null && fare! < minFare) return 'below'
+    if (maxPickup !== null && pickup! > maxPickup) return 'below'
+    if (minNet !== null && item.draft.nativeAnalysis!.netProfit! < minNet) return 'below'
+    return 'match'
+  }
+  const matchingOffers = active.filter(item => classifyOffer(item) === 'match')
   const addOffer = () => {
     const text = sourceText.trim()
     if (!text) { setError('الصق نص إشعار أو تفاصيل العرض أولًا.' as TranslationKey); return }
@@ -164,6 +183,25 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
 
     <AndroidNotificationPanel onImport={importNativeNotifications} locale={locale} />
 
+    <section className="offer-filter" aria-label={t('فلتر عروض الرحلات', locale)}>
+      <div className="offer-filter-head">
+        <div><strong>{t('فلتر العروض قبل ما تراجعها', locale)}</strong><small>{t('الفلتر لا يقبل أو يرفض الرحلة؛ هو ترتيب وتقييم إرشادي فقط.', locale)}</small></div>
+        <span className="offer-filter-count">{matchingOffers.length} {t('مطابق للشروط', locale)}</span>
+      </div>
+      <div className="offer-filter-fields">
+        <label>{t('أقل أجرة (جنيه)', locale)}
+          <NumericInput allowEmpty value={minFareFilter === '' ? null : Number(minFareFilter)} onValueChange={value => setMinFareFilter(value === null ? '' : String(value))} placeholder={t('بدون حد', locale)} />
+        </label>
+        <label>{t('أقصى مسافة وصول (كم)', locale)}
+          <NumericInput allowEmpty value={maxPickupFilter === '' ? null : Number(maxPickupFilter)} onValueChange={value => setMaxPickupFilter(value === null ? '' : String(value))} placeholder={t('بدون حد', locale)} />
+        </label>
+        <label>{t('أقل صافي ربح (جنيه)', locale)}
+          <NumericInput allowEmpty value={minNetProfitFilter === '' ? null : Number(minNetProfitFilter)} onValueChange={value => setMinNetProfitFilter(value === null ? '' : String(value))} placeholder={t('بدون حد', locale)} />
+        </label>
+      </div>
+      <p className="offer-filter-note">{t('لو بيانات الشرط غير موجودة، سيظهر العرض كبيانات غير كافية بدل تخمينها. صافي الربح لا يظهر إلا إذا اكتملت إعداداتك وبيانات العرض.', locale)}</p>
+    </section>
+
     <div className="inbox-capabilities" aria-label={t('قدرات المتصفح الحالية', locale)}>
       <span>{t('رفع الصور: متاح', locale)}</span>
       <span>{t('الميكروفون:', locale)} {capabilities.microphone ? t('واجهة API متاحة بعد الإذن', locale) : t('غير مدعوم', locale)}</span>
@@ -188,6 +226,7 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
             onClick={() => { setSelectedId(item.id); setError('') }}>
             <span className="inbox-row-top"><strong>{t(providerLabels[item.draft.provider] as TranslationKey, locale)}</strong><span className={`inbox-status status-${item.status}`}>{t(statusLabels[item.status] as TranslationKey, locale)}</span></span>
             <span>{formatValue('fare', item.draft.fields.fare.value, locale)} · {formatValue('distanceKm', item.draft.fields.distanceKm.value, locale)}</span>
+            <small className={`offer-filter-result filter-${classifyOffer(item)}`}>{t(classifyOffer(item) === 'match' ? 'مطابق للشروط' : classifyOffer(item) === 'below' ? 'خارج شروط الفلتر' : 'بيانات غير كافية للفلتر', locale)}</small>
             <small>{new Date(item.createdAt).toLocaleString(locale==='ar'?'ar-EG':'en-EG')}</small>
           </button>)}
       </div>
