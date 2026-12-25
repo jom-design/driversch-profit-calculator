@@ -24,6 +24,14 @@ class BackgroundOfferSpeechTest {
     }
 
     @Test
+    fun speaksCareemOffersInArabic() {
+        val payload = JSONObject().put("offer", JSONObject()
+            .put("provider", "careem")
+            .put("fare", field(110)))
+        assertEquals("عرض رحلة جديد من كريم، الأجرة 110 جنيه", BackgroundOfferSpeech.build(payload))
+    }
+
+    @Test
     fun refusesUnknownProvider() {
         val payload = JSONObject().put("offer", JSONObject().put("provider", "unknown").put("fare", field(100)))
         assertNull(BackgroundOfferSpeech.build(payload))
