@@ -19,7 +19,7 @@ class TripAnalysisPreferences(context: Context) {
         }
         val commissionInput = input.getJSONObject("commission")
         val commissionRates = JSONObject()
-        mapOf("uber" to "Uber", "didi" to "DiDi", "indrive" to "inDrive").forEach { (id, key) ->
+        mapOf("uber" to "Uber", "careem" to "Careem", "didi" to "DiDi", "indrive" to "inDrive").forEach { (id, key) ->
             val rate = commissionInput.getDouble(key)
             require(rate.isFinite() && rate in 0.0..100.0)
             commissionRates.put(id, rate)
@@ -28,7 +28,7 @@ class TripAnalysisPreferences(context: Context) {
         val fareModes = existing.optJSONObject("fareModes") ?: JSONObject()
         val provider = input.optString("activeProvider")
         val mode = input.optString("fareMode")
-        if (provider in setOf("uber", "didi", "indrive") && mode in setOf("net", "gross", "unknown")) {
+        if (provider in setOf("uber", "careem", "didi", "indrive") && mode in setOf("net", "gross", "unknown")) {
             fareModes.put(provider, mode)
         }
         val config = JSONObject()
@@ -55,10 +55,10 @@ class TripAnalysisPreferences(context: Context) {
                 hourlyTarget = settings.getDouble("hourlyTarget"),
             )
             if (listOf(calcSettings.fuelPrice, calcSettings.consumptionPer100, calcSettings.maintenancePerKm, calcSettings.minNetProfit, calcSettings.hourlyTarget).any { !it.isFinite() || it < 0.0 }) return null
-            val commissionRates = mapOf("uber" to rates.getDouble("uber"), "didi" to rates.getDouble("didi"), "indrive" to rates.getDouble("indrive"))
+            val commissionRates = mapOf("uber" to rates.getDouble("uber"), "careem" to rates.optDouble("careem", 0.0), "didi" to rates.getDouble("didi"), "indrive" to rates.getDouble("indrive"))
             if (commissionRates.values.any { !it.isFinite() || it !in 0.0..100.0 }) return null
             val fareModes = mutableMapOf<String, FareMode>()
-            listOf("uber", "didi", "indrive").forEach { id ->
+            listOf("uber", "careem", "didi", "indrive").forEach { id ->
                 fareModes[id] = when (modes.optString(id)) {
                     "net" -> FareMode.NET
                     "gross" -> FareMode.GROSS
