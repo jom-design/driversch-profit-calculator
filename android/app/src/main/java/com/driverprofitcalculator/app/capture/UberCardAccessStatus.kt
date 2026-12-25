@@ -20,12 +20,31 @@ internal object UberCardAccessStatus {
         false
     }
 
-    fun json(context: Context): String = JSONObject()
-        .put("installed", true)
-        .put("enabledInSettings", enabledInSettings(context))
-        .put("connected", UberCardAccessibilityService.connectedInProcess)
-        .put("consented", AccessibilityCapturePreferences.consented(context))
-        .put("lastCardAt", UberCardAccessibilityService.lastCardAtMillis)
-        .put("lastReason", UberCardAccessibilityService.lastReasonCode)
-        .toString()
+    fun json(context: Context): String {
+        val enabled = enabledInSettings(context)
+        val connected = UberCardAccessibilityService.connectedInProcess
+        val consented = AccessibilityCapturePreferences.consented(context)
+        val reason = UberCardAccessibilityService.lastReasonCode
+        val outcome = UberCaptureDiagnostics.lastOutcome
+        val diagnosis = UberCaptureDiagnostics.diagnose(
+            enabled, connected, consented, UberCaptureDiagnostics.eventsFromUber, reason, outcome,
+        )
+        return JSONObject()
+            .put("installed", true)
+            .put("enabledInSettings", enabled)
+            .put("connected", connected)
+            .put("consented", consented)
+            .put("lastCardAt", UberCardAccessibilityService.lastCardAtMillis)
+            .put("lastReason", reason)
+            .put("eventsFromUber", UberCaptureDiagnostics.eventsFromUber)
+            .put("lastEventAt", UberCaptureDiagnostics.lastEventAtMillis)
+            .put("lastEventType", UberCaptureDiagnostics.lastEventType)
+            .put("lastWindowCount", UberCaptureDiagnostics.lastWindowCount)
+            .put("lastNodeCount", UberCaptureDiagnostics.lastNodeCount)
+            .put("lastLineCount", UberCaptureDiagnostics.lastLineCount)
+            .put("lastTruncated", UberCaptureDiagnostics.lastTruncated)
+            .put("lastOutcome", outcome)
+            .put("diagnosis", diagnosis)
+            .toString()
+    }
 }

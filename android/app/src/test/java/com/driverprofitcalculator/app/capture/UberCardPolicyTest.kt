@@ -31,6 +31,13 @@ class UberCardPolicyTest {
     }
 
     @Test
+    fun windowWithNoReadableTextIsReportedAsEmptyTree() {
+        val decision = UberCardPolicy.decide(true, true, emptyList(), null, 0L, 10_000L)
+        assertEquals(UberCardReason.EMPTY_TREE, decision.reason)
+        assertNull(decision.text)
+    }
+
+    @Test
     fun cardDisappearingReportsNoOfferTextInsteadOfStaleOffer() {
         val decision = UberCardPolicy.decide(true, true, listOf("Trips", "Help"), "Accept\n95 EGP", 0L, 10_000L)
         assertEquals(UberCardReason.NO_OFFER_TEXT, decision.reason)
@@ -70,6 +77,7 @@ class UberCardPolicyTest {
         val forbidden = listOf("performAction", "performGlobalAction", "dispatchGesture", "GestureDescription", "ACTION_CLICK")
         val sources = listOf(
             "UberCardAccessibilityService.kt", "UberCardText.kt", "UberCardPolicy.kt", "UberCardAccessStatus.kt",
+            "UberCaptureDiagnostics.kt",
         ).map { File("src/main/java/com/driverprofitcalculator/app/capture/$it") }
         for (file in sources) {
             val text = file.readText()

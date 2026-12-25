@@ -1,9 +1,10 @@
 package com.driverprofitcalculator.app.capture
 
-/** Why a card read did or did not produce an offer. Exposed to the driver as a diagnostic code. */
+/** Why a card read did or did not produce offer text. Exposed to the driver as a diagnostic code. */
 internal enum class UberCardReason(val code: String) {
     NOT_CONSENTED("not_consented"),
     NO_WINDOW("no_window"),
+    EMPTY_TREE("empty_tree"),
     NO_OFFER_TEXT("no_offer_text"),
     DUPLICATE_RECENT("duplicate_recent"),
     SUBMITTED("submitted"),
@@ -11,10 +12,7 @@ internal enum class UberCardReason(val code: String) {
 
 internal data class UberCardDecision(val reason: UberCardReason, val text: String? = null)
 
-/**
- * Pure decision logic for one accessibility event. It never reads the screen itself, so the
- * consent gate, duplicate suppression and "no offer text" cases can be tested on the JVM.
- */
+/** Pure decision logic for one accessibility event. It never reads the screen itself. */
 internal object UberCardPolicy {
     const val DEBOUNCE_MS = 3_000L
 
@@ -28,6 +26,7 @@ internal object UberCardPolicy {
     ): UberCardDecision {
         if (!consented) return UberCardDecision(UberCardReason.NOT_CONSENTED)
         if (!hasWindow) return UberCardDecision(UberCardReason.NO_WINDOW)
+        if (lines.isEmpty()) return UberCardDecision(UberCardReason.EMPTY_TREE)
         val text = UberCardTextParser.cardTextOrNull(lines) ?: return UberCardDecision(UberCardReason.NO_OFFER_TEXT)
         if (text == lastText && nowMillis - lastAtMillis < DEBOUNCE_MS) {
             return UberCardDecision(UberCardReason.DUPLICATE_RECENT)

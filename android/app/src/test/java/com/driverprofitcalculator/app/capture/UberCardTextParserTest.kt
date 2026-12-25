@@ -39,4 +39,22 @@ class UberCardTextParserTest {
         // Only a distance is visible: the card text carries exactly that, with no fare or duration added.
         assertEquals("2.5 km", UberCardTextParser.cardTextOrNull(listOf("2.5 km")))
     }
+
+    @Test
+    fun currencyBeforeOrAfterAmountAndEgyptianPoundSymbolAreRecognised() {
+        assertEquals("EGP 95", UberCardTextParser.cardTextOrNull(listOf("EGP 95")))
+        assertEquals("95.00EGP", UberCardTextParser.cardTextOrNull(listOf("95.00EGP")))
+        assertEquals("E£ 80", UberCardTextParser.cardTextOrNull(listOf("E£ 80")))
+    }
+
+    @Test
+    fun arabicIndicDigitsWithUnitsAreRecognised() {
+        assertEquals("٢٫٥ كم", UberCardTextParser.cardTextOrNull(listOf("٢٫٥ كم")))
+        assertEquals("١٢ دقيقة", UberCardTextParser.cardTextOrNull(listOf("١٢ دقيقة")))
+    }
+
+    @Test
+    fun bareNumbersWithoutUnitsAreNotOfferText() {
+        assertNull(UberCardTextParser.cardTextOrNull(listOf("4.9", "1234", "Rating")))
+    }
 }

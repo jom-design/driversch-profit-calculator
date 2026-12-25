@@ -3,11 +3,12 @@ package com.driverprofitcalculator.app.capture
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 
 /**
- * Read-only capture of Uber Driver offer cards. It reads visible text from the window tree and
- * hands it to the same journal and processor as notifications. It never clicks, gestures, or
- * changes anything inside Uber. It stays idle until the driver has explicitly consented.
+ * Read-only capture of Uber Driver offer cards. It reads visible text from Uber windows and hands
+ * it to the same journal and processor as notifications. It never clicks, gestures, or changes
+ * anything inside Uber. It reads nothing until the driver has explicitly consented.
  */
 class UberCardAccessibilityService : AccessibilityService() {
 
@@ -31,6 +32,9 @@ class UberCardAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.packageName?.toString() != UBER_PACKAGE) return
+        UberCaptureDiagnostics.eventsFromUber += 1
+        UberCaptureDiagnostics.lastEventAtMillis = System.currentTimeMillis()
+        UberCaptureDiagnostics.lastEventType = AccessibilityEvent.eventTypeToString(event.eventType)
         try {
             handleCardEvent()
         } catch (_: Exception) {
@@ -41,11 +45,16 @@ class UberCardAccessibilityService : AccessibilityService() {
 
     private fun handleCardEvent() {
         val now = System.currentTimeMillis()
-        // Nothing is read from the window unless the driver has consented.
         val consented = AccessibilityCapturePreferences.consented(this)
-        val root = if (consented) rootInActiveWindow else null
-        val lines = root?.let { UberCardTextReader.readLines(it) }.orEmpty()
-        val decision = UberCardPolicy.decide(consented, root != null, lines, lastCardText, lastCardAt, now)
+        // Nothing is read from any window unless the driver has consented.
+        val roots = if (consented) uberRoots() else emptyList()
+        val reads = roots.map { UberCardTextReader.readLines(it) }
+        val lines = reads.flatMap { it.lines }
+        UberCaptureDiagnostics.lastWindowCount = roots.size
+        UberCaptureDiagnostics.lastNodeCount = reads.sumOf { it.nodeCount }
+        UberCaptureDiagnostics.lastLineCount = lines.size
+        UberCaptureDiagnostics.lastTruncated = reads.any { it.truncated }
+        val decision = UberCardPolicy.decide(consented, roots.isNotEmpty(), lines, lastCardText, lastCardAt, now)
         lastReasonCode = decision.reason.code
         if (decision.reason != UberCardReason.SUBMITTED || decision.text == null) return
         lastCardText = decision.text
@@ -63,6 +72,25 @@ class UberCardAccessibilityService : AccessibilityService() {
                 isGroupSummary = false,
             ),
         )
+    }
+
+    /**
+     * Every window that belongs to Uber. An offer card can sit in its own window, so the active
+     * window alone is not enough. Requires flagRetrieveInteractiveWindows in the service config.
+     */
+    @Suppress("DEPRECATION")
+    private fun uberRoots(): List<AccessibilityNodeInfo> {
+        val found = ArrayList<AccessibilityNodeInfo>()
+        val windowList = try { windows } catch (_: Exception) { null }.orEmpty()
+        for (window in windowList) {
+            val root = window.root ?: continue
+            if (root.packageName?.toString() == UBER_PACKAGE) found += root else root.recycle()
+        }
+        if (found.isEmpty()) {
+            val active = rootInActiveWindow
+            if (active != null && active.packageName?.toString() == UBER_PACKAGE) found += active
+        }
+        return found
     }
 
     override fun onInterrupt() = Unit

@@ -45,7 +45,11 @@ class NotificationCaptureService : NotificationListenerService() {
                         if (rt.journal.append(event) == null) rt.diagnostics.recordError("journal_write_failed")
                         drainJournal(rt.journal) { pending ->
                             try {
-                                rt.processor.process(pending)
+                                val outcome = rt.processor.process(pending)
+                                if (pending.key.startsWith("accessibility:")) {
+                                    UberCaptureDiagnostics.lastOutcome = UberCaptureDiagnostics.outcomeCode(outcome)
+                                }
+                                outcome
                             } catch (_: Exception) {
                                 rt.diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
                                 rt.diagnostics.recordError("accessibility_process_failed")
