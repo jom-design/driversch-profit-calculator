@@ -71,32 +71,50 @@ class AndroidBridge(private val activity: MainActivity, private val voice: Nativ
     @JavascriptInterface fun acknowledgeNotification(id: String): Boolean = EncryptedNotificationStore(context).acknowledge(id)
     @JavascriptInterface fun setTripAnalysisSettings(json: String): Boolean =
         TripAnalysisPreferences(context).saveFromJson(json)
-    /** Parser-only synthetic smoke test. It never posts an Android notification or writes to the offer queue. */
+    /** Full in-process synthetic capture pipeline test. It does not post a system notification or write a fake offer to the real inbox. */
     @JavascriptInterface fun runSyntheticUberParserTest(): String {
         val diagnostics = CaptureDiagnostics(context)
         return try {
-            val provider = ProviderRegistry.forId("uber")
-                ?: throw IllegalStateException("provider_missing")
-            val title = "Ride request"
-            val text = "Fare: 120 EGP; pickup distance: 2 km; trip distance: 15 km; trip duration: 30 min"
-            if (!TripOfferParser.isOfferCandidate(provider, title, text)) {
-                diagnostics.increment(com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_FAILED)
-                diagnostics.recordError("synthetic_test_failed")
-                JSONObject().put("passed", false).put("stage", "candidate_detection").toString()
-            } else {
-                val offer = TripOfferParser.parse(provider, title, text)
-                val passed = offer.fare.value == 120.0 && offer.pickupDistanceKm.value == 2.0 &&
-                    offer.distanceKm.value == 15.0 && offer.durationMinutes.value == 30.0
-                diagnostics.increment(if (passed) com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_PASSED
-                    else com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_FAILED)
-                if (!passed) diagnostics.recordError("synthetic_test_failed")
-                JSONObject().put("passed", passed).put("stage", "provider_parser")
-                    .put("farePresent", offer.fare.value != null)
-                    .put("pickupPresent", offer.pickupDistanceKm.value != null)
-                    .put("distancePresent", offer.distanceKm.value != null)
-                    .put("durationPresent", offer.durationMinutes.value != null)
-                    .put("syntheticOnly", true).toString()
+            val fakeStore = object : com.driverprofitcalculator.app.capture.CaptureStore {
+                val fingerprints = mutableMapOf<String, String>()
+                var savedCount = 0
+                override fun seenFingerprint(notificationId: String): String? = fingerprints[notificationId]
+                override fun save(
+                    payload: com.driverprofitcalculator.app.capture.NormalizedNotificationPayload,
+                    fingerprint: String,
+                    isUpdate: Boolean,
+                ): Boolean {
+                    fingerprints[payload.notificationId] = fingerprint
+                    savedCount += 1
+                    return true
+                }
+                override fun markRemoved(notificationId: String, reason: Int?) = true
             }
+            val processor = com.driverprofitcalculator.app.capture.NotificationEventProcessor(
+                store = fakeStore,
+                isProviderEnabled = { it == "uber" },
+                counters = diagnostics,
+            )
+            val synthetic = com.driverprofitcalculator.app.capture.RawNotificationEvent(
+                kind = com.driverprofitcalculator.app.capture.CaptureEventKind.POSTED,
+                packageName = "com.ubercab.driver",
+                key = "synthetic-uber-diagnostic",
+                title = "Ride request",
+                text = "Fare: 120 EGP; pickup distance: 2 km; trip distance: 15 km; trip duration: 30 min",
+                postedAtMillis = System.currentTimeMillis(),
+                isGroupSummary = false,
+            )
+            val first = processor.process(synthetic)
+            val second = processor.process(synthetic)
+            val passed = first is com.driverprofitcalculator.app.capture.CaptureOutcome.Stored &&
+                second is com.driverprofitcalculator.app.capture.CaptureOutcome.Duplicate &&
+                fakeStore.savedCount == 1
+            diagnostics.increment(if (passed) com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_PASSED
+                else com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_FAILED)
+            if (!passed) diagnostics.recordError("synthetic_test_failed")
+            JSONObject().put("passed", passed).put("stage", "processor_parse_dedup")
+                .put("storedOnce", fakeStore.savedCount == 1).put("duplicateRecognized", second is com.driverprofitcalculator.app.capture.CaptureOutcome.Duplicate)
+                .put("syntheticOnly", true).toString()
         } catch (_: Exception) {
             diagnostics.increment(com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_FAILED)
             diagnostics.recordError("synthetic_test_failed")
