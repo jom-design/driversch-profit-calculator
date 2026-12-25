@@ -19,8 +19,12 @@ permissions:
 
 jobs:
   android-emulator-smoke:
-    name: Android build, install and emulator startup
+    name: Android build, install and emulator startup (API ${{ matrix.api-level }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [29, 35]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,7 +67,7 @@ jobs:
       - name: Install, launch, inspect logs and capture emulator screenshot
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_2
@@ -98,7 +102,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-emulator-evidence
+          name: android-emulator-evidence-api-${{ matrix.api-level }}
           path: android-qa-artifacts/
           if-no-files-found: warn
           retention-days: 14
