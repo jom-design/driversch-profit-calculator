@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { AlertCircle, Archive, Check, ChevronDown, CircleHelp, ClipboardPaste, ShieldAlert, Trash2, X } from 'lucide-react'
 import { createInboxItem, markInboxParsed, requestInboxReview, updateInboxDraft, confirmInboxItem, rejectInboxItem, hasRequiredReviewData, deleteInboxItem, setInboxFieldReviewed } from './inbox'
 import { parseRideOffer } from './parser'
+import { classifyOfferAgainstFilters } from './offerFilters'
 import type { InboxItem, NativeProfitabilityPreview, RideOfferDraft, RideProvider } from './types'
 import { analysisTone, missingFieldLabels, RECOMMENDATION_LABELS, userDefaultLabels } from './nativeAnalysis.ts'
 import { detectBrowserCapabilities, type BrowserRuntimeLike } from '../platform/browserCapabilities'
@@ -79,21 +80,12 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
   const capabilities = detectBrowserCapabilities(window as unknown as BrowserRuntimeLike)
   const selected = useMemo(() => items.find(item => item.id === selectedId) ?? null, [items, selectedId])
   const active = items.filter(item => item.status !== 'dismissed' && item.status !== 'rejected' && item.status !== 'transferred')
-  const classifyOffer = (item: InboxItem): 'match' | 'below' | 'incomplete' => {
-    const fare = item.draft.fields.fare.value
-    const pickup = item.draft.fields.pickupDistanceKm.value
-    const minFare = minFareFilter.trim() === '' ? null : Number(minFareFilter)
-    const maxPickup = maxPickupFilter.trim() === '' ? null : Number(maxPickupFilter)
-    const minNet = minNetProfitFilter.trim() === '' ? null : Number(minNetProfitFilter)
-    if ([minFare, maxPickup, minNet].some(value => value !== null && (!Number.isFinite(value) || value < 0))) return 'incomplete'
-    if (minFare !== null && fare === null) return 'incomplete'
-    if (maxPickup !== null && pickup === null) return 'incomplete'
-    if (minNet !== null && item.draft.nativeAnalysis?.netProfit == null) return 'incomplete'
-    if (minFare !== null && fare! < minFare) return 'below'
-    if (maxPickup !== null && pickup! > maxPickup) return 'below'
-    if (minNet !== null && item.draft.nativeAnalysis!.netProfit! < minNet) return 'below'
-    return 'match'
+  const criteria = {
+    minimumFare: minFareFilter.trim() === '' ? null : Number(minFareFilter),
+    maximumPickupKm: maxPickupFilter.trim() === '' ? null : Number(maxPickupFilter),
+    minimumNetProfit: minNetProfitFilter.trim() === '' ? null : Number(minNetProfitFilter)
   }
+  const classifyOffer = (item: InboxItem) => classifyOfferAgainstFilters(item, criteria)
   const matchingOffers = active.filter(item => classifyOffer(item) === 'match')
   const addOffer = () => {
     const text = sourceText.trim()
