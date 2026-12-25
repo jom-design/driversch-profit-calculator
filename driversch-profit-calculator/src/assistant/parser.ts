@@ -10,6 +10,7 @@ interface Pattern {
 
 const PROVIDERS: Array<{ provider: RideProvider; regex: RegExp }> = [
   { provider: 'uber', regex: /\buber\b|أوبر|اوبر/i },
+  { provider: 'careem', regex: /\bcareem\b|كريم/i },
   { provider: 'didi', regex: /\bdidi\b|ديدي/i },
   { provider: 'indrive', regex: /\bindrive\b|in\s*drive|إندرايف|اندرايف/i }
 ]
