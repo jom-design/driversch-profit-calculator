@@ -36,6 +36,7 @@ interface NativeFieldCandidate {
 
 const SUPPORTED_PACKAGES: Record<string, string> = {
   'com.ubercab.driver': 'Uber',
+  'com.careem.adma': 'Careem',
   'com.didiglobal.driver': 'DiDi',
   'sinet.startup.inDriver': 'inDrive'
 }
