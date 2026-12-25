@@ -45,8 +45,12 @@ interface Status {
 /** Counters that mean an event was not stored or not processed. Duplicates and unsupported apps are normal. */
 const FAILURE_COUNTERS = ['persistenceFailure', 'processingException', 'journalWriteFailed', 'journalReadFailed',
   'journalOverflow', 'journalDroppedStale', 'journalDroppedFailed', 'journalDroppedCorrupt']
+function counterValue(counters: Record<string, number | string> | undefined, name: string): number {
+  const value = counters?.[name]
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
 function failureTotal(counters: Record<string, number | string> | undefined): number {
-  return FAILURE_COUNTERS.reduce((sum, name) => sum + (typeof counters?.[name] === 'number' ? counters[name] : 0), 0)
+  return FAILURE_COUNTERS.reduce((sum, name) => sum + counterValue(counters, name), 0)
 }
 interface SpeechApp { packageName: string; label: string; enabled: boolean }
 interface AnnouncementProvider { id: string; label: string; enabled: boolean }
@@ -194,12 +198,12 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
         <div><dt>{t('تطبيقات غير مفعّلة', locale)}</dt><dd>{status.captureCounters.providerDisabled ?? 0}</dd></div>
         <div><dt>{t('إشعارات لم تطابق كلمات العروض', locale)}</dt><dd>{status.captureCounters.notRelevant ?? 0}</dd></div>
         <div><dt>{t('فشل تحليل العرض', locale)}</dt><dd>{status.captureCounters.parserFailure ?? 0}</dd></div>
-        <div><dt>{t('فشل الحفظ أو المعالجة', locale)}</dt><dd>{(status.captureCounters.persistenceFailure ?? 0) + (status.captureCounters.processingException ?? 0)}</dd></div>
+        <div><dt>{t('فشل الحفظ أو المعالجة', locale)}</dt><dd>{counterValue(status.captureCounters, 'persistenceFailure') + counterValue(status.captureCounters, 'processingException')}</dd></div>
         <div><dt>{t('نجاح الاختبار الاصطناعي', locale)}</dt><dd>{status.captureCounters.syntheticTestPassed ?? 0}</dd></div>
         <div><dt>{t('فشل الاختبار الاصطناعي', locale)}</dt><dd>{status.captureCounters.syntheticTestFailed ?? 0}</dd></div>
       </dl>
-      <p>{t('آخر حدث مستلم', locale)}: {status.captureCounters.lastEventAtMillis ? new Date(status.captureCounters.lastEventAtMillis).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : t('لا يوجد', locale)}</p>
-      <p>{t('آخر خطأ تقني', locale)}: {status.captureCounters.lastErrorCode || t('لا يوجد', locale)} {status.captureCounters.lastErrorAtMillis ? '· ' + new Date(status.captureCounters.lastErrorAtMillis).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : ''}</p>
+      <p>{t('آخر حدث مستلم', locale)}: {counterValue(status.captureCounters, 'lastEventAtMillis') > 0 ? new Date(counterValue(status.captureCounters, 'lastEventAtMillis')).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : t('لا يوجد', locale)}</p>
+      <p>{t('آخر خطأ تقني', locale)}: {String(status.captureCounters.lastErrorCode || t('لا يوجد', locale))} {counterValue(status.captureCounters, 'lastErrorAtMillis') > 0 ? '· ' + new Date(counterValue(status.captureCounters, 'lastErrorAtMillis')).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : ''}</p>
       <button type="button" className="subtle-btn" onClick={() => {
         try {
           const result = JSON.parse(bridge.runSyntheticUberParserTest()) as {passed:boolean;syntheticOnly?:boolean;stage?:string}
