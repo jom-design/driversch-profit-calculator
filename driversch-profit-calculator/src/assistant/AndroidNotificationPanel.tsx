@@ -17,6 +17,8 @@ interface NativeBridge {
   speakText: (text: string) => boolean
   stopSpeaking: () => boolean
   setBackgroundAnnouncementsEnabled: (enabled: boolean) => boolean
+  getBackgroundAnnouncementProvidersJson: () => string
+  setBackgroundAnnouncementProviderEnabled: (id: string, enabled: boolean) => boolean
   getNotificationSpeechAppsJson: () => string
   setNotificationSpeechEnabled: (enabled: boolean) => boolean
   setNotificationAppSpeechEnabled: (packageName: string, enabled: boolean) => boolean
@@ -45,6 +47,7 @@ function failureTotal(counters: Record<string, number> | undefined): number {
   return FAILURE_COUNTERS.reduce((sum, name) => sum + (typeof counters?.[name] === 'number' ? counters[name] : 0), 0)
 }
 interface SpeechApp { packageName: string; label: string; enabled: boolean }
+interface AnnouncementProvider { id: string; label: string; enabled: boolean }
 interface Props {
   locale: 'ar' | 'en'
   onImport: (payloads: NativeNotificationPayload[]) => Promise<boolean>
@@ -60,6 +63,7 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
   const [status, setStatus] = useState<Status | null>(null)
   const [pendingCount, setPendingCount] = useState(0)
   const [speechApps, setSpeechApps] = useState<SpeechApp[]>([])
+  const [announcementProviders, setAnnouncementProviders] = useState<AnnouncementProvider[]>([])
   const [message, setMessage] = useState<TranslationKey | ''>('')
   const [importedCount, setImportedCount] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -75,6 +79,10 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
       const pending = JSON.parse(bridge.getPendingNotificationsJson()) as unknown
       setStatus(next)
       const apps = JSON.parse(bridge.getNotificationSpeechAppsJson()) as unknown
+      const announcementApps = JSON.parse(bridge.getBackgroundAnnouncementProvidersJson()) as unknown
+      setAnnouncementProviders(Array.isArray(announcementApps) ? announcementApps.filter((item): item is AnnouncementProvider =>
+        !!item && typeof item === 'object' && typeof (item as AnnouncementProvider).id === 'string' &&
+        typeof (item as AnnouncementProvider).label === 'string' && typeof (item as AnnouncementProvider).enabled === 'boolean') : [])
       setSpeechApps(Array.isArray(apps) ? apps.filter((item): item is SpeechApp =>
         !!item && typeof item === 'object' &&
         typeof (item as SpeechApp).packageName === 'string' &&
@@ -207,6 +215,27 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
             </label>)}
       </div>
       <p className="android-capture-note">{t('سيقرأ الهاتف اسم التطبيق وعنوان الإشعار ونصه كما وصلك. لا يتم إرسال محتوى الإشعارات إلى خادم، ويمكنك إيقاف القراءة من المفتاح العام أو مفتاح كل تطبيق.', locale)}</p>
+    </div>
+    <div className="android-speech-settings">
+      <label className="android-provider android-announcement-toggle">
+        <span><strong>{t("قراءة عروض الرحلات بالعربية", locale)}</strong><small className="android-provider-note">{t("يقرأ الحقول المستخرجة فقط، وليس نص الرسائل الشخصية. الإعداد العام مغلق افتراضيًا.", locale)}</small></span>
+        <input type="checkbox" checked={status?.backgroundAnnouncementsEnabled ?? false}
+          onChange={event => {
+            if (!bridge.setBackgroundAnnouncementsEnabled(event.target.checked)) { setMessage("تعذر حفظ إعداد التطبيق على هذا الجهاز." as TranslationKey); return }
+            if (!event.target.checked) bridge.stopSpeaking()
+            refresh()
+          }} />
+      </label>
+      <div className="android-speech-app-list">
+        <strong>{t("إعداد مستقل لكل تطبيق نقل", locale)}</strong>
+        {announcementProviders.map(provider => <label key={provider.id} className="android-provider">
+          <span><strong>{provider.label}</strong></span>
+          <input type="checkbox" checked={provider.enabled} onChange={event => {
+            if (!bridge.setBackgroundAnnouncementProviderEnabled(provider.id, event.target.checked)) { setMessage("تعذر حفظ إعداد التطبيق على هذا الجهاز." as TranslationKey); return }
+            setAnnouncementProviders(current => current.map(item => item.id === provider.id ? { ...item, enabled: event.target.checked } : item))
+          }} />
+        </label>)}
+      </div>
     </div>
     <div className="android-provider-list">
       {providers.map(provider => <label key={provider.id} className="android-provider">
