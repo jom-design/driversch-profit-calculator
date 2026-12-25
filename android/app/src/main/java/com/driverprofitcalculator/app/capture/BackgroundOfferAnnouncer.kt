@@ -16,21 +16,22 @@ class BackgroundOfferAnnouncer(context: Context) : TextToSpeech.OnInitListener {
     private var engine: TextToSpeech? = null
     private var ready = false
     private var initFinished = false
-    private var pending: Pair<String, String>? = null
+    private var pending: Triple<String, String, String>? = null
 
     init {
         main.post { engine = TextToSpeech(appContext, this) }
     }
 
     fun announce(notificationId: String, payload: JSONObject) {
-        if (!enabled(appContext) || notificationId.isBlank()) return
+        val providerId = payload.optJSONObject("offer")?.optString("provider").orEmpty()
+        if (!enabled(appContext, providerId) || notificationId.isBlank()) return
         val announcementKey = notificationId + ":" + payload.optString("capturedAt")
         val recentIds = prefs.getString(KEY_RECENT_IDS, "").orEmpty().split("|")
         if (announcementKey in recentIds) return
         val text = BackgroundOfferSpeech.build(payload) ?: return
         main.post {
-            if (!enabled(appContext) || announcementKey in prefs.getString(KEY_RECENT_IDS, "").orEmpty().split("|")) return@post
-            if (ready) speak(announcementKey, text) else if (!initFinished) pending = announcementKey to text
+            if (!enabled(appContext, providerId) || announcementKey in prefs.getString(KEY_RECENT_IDS, "").orEmpty().split("|")) return@post
+            if (ready) speak(announcementKey, text, providerId) else if (!initFinished) pending = Triple(announcementKey, text, providerId)
         }
     }
 
@@ -48,12 +49,12 @@ class BackgroundOfferAnnouncer(context: Context) : TextToSpeech.OnInitListener {
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) = Unit
             })
-            pending?.also { pending = null; if (enabled(appContext)) speak(it.first, it.second) }
+            pending?.also { pending = null; if (enabled(appContext, it.third)) speak(it.first, it.second, it.third) }
         }
     }
 
-    private fun speak(id: String, text: String) {
-        if (!enabled(appContext)) return
+    private fun speak(id: String, text: String, providerId: String) {
+        if (!enabled(appContext, providerId)) return
         // Persist the deduplication marker before handing text to the platform TTS engine.
         val recent = prefs.getString(KEY_RECENT_IDS, "").orEmpty().split("|").filter { it.isNotBlank() }
         if (id in recent) return
