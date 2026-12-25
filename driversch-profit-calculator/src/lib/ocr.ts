@@ -48,6 +48,14 @@ export function extractOcrTripDuration(text: string): number | null {
   ])
   return value ? parseDuration(value) : null
 }
+export function detectOcrApp(text: string): AppName {
+  const lower = text.toLowerCase()
+  return /uberx|uber|صافي رسوم الخدمة/i.test(lower) ? 'Uber'
+    : /indrive|in drive|اقترح أجرتك|القبول مقابل/i.test(lower) ? 'inDrive'
+    : /careem|كريم|captain/i.test(lower) ? 'Careem'
+    : /didi|ديدي/i.test(lower) ? 'DiDi' : 'أخرى'
+}
+
 export async function readTripImage(file: File, onProgress?: (p: number) => void): Promise<OcrDraft> {
   const worker = await createWorker('ara+eng', 1, {
     logger: m => { if (m.status === 'recognizing text') onProgress?.(Math.round(m.progress * 100)) }
@@ -55,11 +63,7 @@ export async function readTripImage(file: File, onProgress?: (p: number) => void
   try {
     const { data } = await worker.recognize(file)
     const rawText = normalizeDigits(data.text)
-    const lower = rawText.toLowerCase()
-    const app: AppName = /uberx|uber|صافي رسوم الخدمة/i.test(lower) ? 'Uber'
-      : /indrive|in drive|اقترح أجرتك|القبول مقابل/i.test(lower) ? 'inDrive'
-      : /careem|كريم|captain/i.test(lower) ? 'Careem'
-      : /didi|ديدي/i.test(lower) ? 'DiDi' : 'أخرى'
+    const app = detectOcrApp(rawText)
 
     let fareText: string | null = null
     if (app === 'inDrive') {
