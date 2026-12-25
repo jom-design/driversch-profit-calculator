@@ -20,7 +20,10 @@ class TripAnalysisPreferences(context: Context) {
         val commissionInput = input.getJSONObject("commission")
         val commissionRates = JSONObject()
         mapOf("uber" to "Uber", "careem" to "Careem", "didi" to "DiDi", "indrive" to "inDrive").forEach { (id, key) ->
-            val rate = commissionInput.getDouble(key)
+            // Older calculator settings do not yet expose a Careem commission field.
+            // Keep its absent value as the explicit 0% placeholder; TripOfferAnalyzer treats
+            // that placeholder as unknown for gross fares and never calculates net profit from it.
+            val rate = if (id == "careem") commissionInput.optDouble(key, 0.0) else commissionInput.getDouble(key)
             require(rate.isFinite() && rate in 0.0..100.0)
             commissionRates.put(id, rate)
         }
