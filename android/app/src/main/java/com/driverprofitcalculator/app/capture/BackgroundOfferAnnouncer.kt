@@ -25,7 +25,7 @@ class BackgroundOfferAnnouncer(context: Context) : TextToSpeech.OnInitListener {
     fun announce(notificationId: String, payload: JSONObject) {
         val providerId = payload.optJSONObject("offer")?.optString("provider").orEmpty()
         if (!enabled(appContext, providerId) || notificationId.isBlank()) return
-        val announcementKey = notificationId + ":" + payload.optString("capturedAt")
+        val announcementKey = notificationId + ":" + payload.optString("postedAt", payload.optString("capturedAt"))
         val recentIds = prefs.getString(KEY_RECENT_IDS, "").orEmpty().split("|")
         if (announcementKey in recentIds) return
         val text = BackgroundOfferSpeech.build(payload) ?: return
