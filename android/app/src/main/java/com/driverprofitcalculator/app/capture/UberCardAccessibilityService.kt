@@ -14,17 +14,43 @@ class UberCardAccessibilityService : AccessibilityService() {
     private var lastCardText: String? = null
     private var lastCardAt = 0L
 
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        connectedInProcess = true
+    }
+
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        connectedInProcess = false
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        connectedInProcess = false
+        super.onDestroy()
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.packageName?.toString() != UBER_PACKAGE) return
-        if (!AccessibilityCapturePreferences.consented(this)) return
-        val root = rootInActiveWindow ?: return
-        val lines = UberCardTextReader.readLines(root)
-        val cardText = UberCardTextParser.cardTextOrNull(lines) ?: return
+        try {
+            handleCardEvent()
+        } catch (_: Exception) {
+            // Only a stable code is recorded; exception text may contain screen content.
+            lastReasonCode = "error"
+        }
+    }
+
+    private fun handleCardEvent() {
         val now = System.currentTimeMillis()
-        // Repeated events for the same card within a short window add nothing new.
-        if (cardText == lastCardText && now - lastCardAt < DEBOUNCE_MS) return
-        lastCardText = cardText
+        // Nothing is read from the window unless the driver has consented.
+        val consented = AccessibilityCapturePreferences.consented(this)
+        val root = if (consented) rootInActiveWindow else null
+        val lines = root?.let { UberCardTextReader.readLines(it) }.orEmpty()
+        val decision = UberCardPolicy.decide(consented, root != null, lines, lastCardText, lastCardAt, now)
+        lastReasonCode = decision.reason.code
+        if (decision.reason != UberCardReason.SUBMITTED || decision.text == null) return
+        lastCardText = decision.text
         lastCardAt = now
+        lastCardAtMillis = now
         NotificationCaptureService.submitAccessibilityEvent(
             this,
             RawNotificationEvent(
@@ -32,7 +58,7 @@ class UberCardAccessibilityService : AccessibilityService() {
                 packageName = UBER_PACKAGE,
                 key = CARD_KEY,
                 title = "",
-                text = cardText,
+                text = decision.text,
                 postedAtMillis = now,
                 isGroupSummary = false,
             ),
@@ -44,7 +70,14 @@ class UberCardAccessibilityService : AccessibilityService() {
     companion object {
         const val UBER_PACKAGE = "com.ubercab.driver"
         private const val CARD_KEY = "accessibility:uber:card"
-        private const val DEBOUNCE_MS = 3_000L
+
+        /** Process-scoped state for the settings screen. Set only by the service lifecycle. */
+        @Volatile var connectedInProcess: Boolean = false
+            internal set
+        @Volatile var lastCardAtMillis: Long = 0L
+            internal set
+        @Volatile var lastReasonCode: String = "not_started"
+            internal set
     }
 }
 

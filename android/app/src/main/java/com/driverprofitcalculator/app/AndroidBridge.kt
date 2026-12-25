@@ -146,6 +146,16 @@ class AndroidBridge(private val activity: MainActivity, private val voice: Nativ
         true
     } catch (_: Exception) { false }
 
+    @JavascriptInterface fun getUberCardAccessJson(): String = try {
+        com.driverprofitcalculator.app.capture.UberCardAccessStatus.json(context)
+    } catch (_: Exception) { "{\"installed\":true,\"lastReason\":\"error\"}" }
+    @JavascriptInterface fun setUberCardConsent(enabled: Boolean): Boolean =
+        com.driverprofitcalculator.app.capture.AccessibilityCapturePreferences.setConsented(context, enabled)
+    @JavascriptInterface fun openAccessibilitySettings(): Boolean = try {
+        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: Exception) { false }
+
     private fun hasAccess(): Boolean {
         val setting = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners").orEmpty()
         val component = ComponentName(context, NotificationCaptureService::class.java).flattenToString()
