@@ -17,7 +17,8 @@ export function toCalculatorTripInput(item: InboxItem): TripInput | null {
 
   const app: TripInput['app'] = item.draft.provider === 'uber' ? 'Uber'
     : item.draft.provider === 'didi' ? 'DiDi'
-    : item.draft.provider === 'indrive' ? 'inDrive' : 'أخرى'
+    : item.draft.provider === 'indrive' ? 'inDrive'
+    : item.draft.provider === 'careem' ? 'Careem' : 'أخرى'
 
   return {
     app,
