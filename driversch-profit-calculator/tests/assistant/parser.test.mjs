@@ -15,6 +15,15 @@ test('extracts an inDrive fare only from the explicit acceptance label', () => {
   assert.equal(draft.fields.durationMinutes.value, 40)
 })
 
+test('identifies Careem Captain from its official app label and extracts only labelled values', () => {
+  const draft = parseRideOffer({ text: 'Careem Captain\\nFare: 115 EGP\\nPickup distance: 2 km\\nTrip distance: 16 km\\nTrip duration: 32 min' })
+  assert.equal(draft.provider, 'careem')
+  assert.equal(draft.fields.fare.value, 115)
+  assert.equal(draft.fields.pickupDistanceKm.value, 2)
+  assert.equal(draft.fields.distanceKm.value, 16)
+  assert.equal(draft.fields.durationMinutes.value, 32)
+})
+
 test('does not guess a fare when no fare label exists', () => {
   const draft = parseRideOffer({ text: 'Uber\n22 كم\n40 دقيقة\n165 جنيه رسوم توصيل' })
   assert.equal(draft.fields.fare.value, null)
