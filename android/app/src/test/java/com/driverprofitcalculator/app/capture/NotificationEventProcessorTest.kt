@@ -178,6 +178,23 @@ class NotificationEventProcessorTest {
     }
 
     @Test
+    fun driverAppEarningsNotificationIsNotStoredAsRideOffer() {
+        val (p, store, c) = processor()
+        val outcome = p.process(event(title = "Weekly earnings", text = "You earned 95 EGP today"))
+        assertTrue(outcome is CaptureOutcome.NotRelevant)
+        assertTrue(store.saved.isEmpty())
+        assertEquals(1, c.get(CaptureCounterNames.NOT_RELEVANT))
+    }
+
+    @Test
+    fun explicitRideIntentCanBeQueuedEvenWhenOfferFieldsAreIncomplete() {
+        val (p, store, _) = processor()
+        val outcome = p.process(event(title = "New trip request", text = "Open the app to review"))
+        assertTrue(outcome is CaptureOutcome.Stored)
+        assertTrue(store.saved.single().first.offer.fare.value == null)
+    }
+
+    @Test
     fun irrelevantNotificationIsRejected() {
         val (p, store, c) = processor()
         val outcome = p.process(event(title = "Account", text = "Settings updated")) // SYNTHETIC
