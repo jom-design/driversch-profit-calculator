@@ -58,7 +58,7 @@ class BackgroundOfferAnnouncer(context: Context) : TextToSpeech.OnInitListener {
         val recent = prefs.getString(KEY_RECENT_IDS, "").orEmpty().split("|").filter { it.isNotBlank() }
         if (id in recent) return
         val updated = (recent + id).takeLast(MAX_RECENT_IDS).joinToString("|")
-        if (!prefs.edit().putString(KEY_LAST_ID, id).putString(KEY_RECENT_IDS, updated).commit()) return
+        if (!prefs.edit().putString(KEY_RECENT_IDS, updated).commit()) return
         engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "offer-" + id.hashCode())
     }
 
@@ -82,7 +82,6 @@ class BackgroundOfferAnnouncer(context: Context) : TextToSpeech.OnInitListener {
     companion object {
         private const val PREFERENCES = "background_offer_announcements"
         private const val KEY_ENABLED = "enabled"
-        private const val KEY_LAST_ID = "last_announced_id"
         private const val KEY_RECENT_IDS = "recent_announced_ids"
         private const val MAX_RECENT_IDS = 100
 
