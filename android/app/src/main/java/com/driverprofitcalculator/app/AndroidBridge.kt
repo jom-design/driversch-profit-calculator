@@ -14,6 +14,7 @@ import com.driverprofitcalculator.app.capture.NotificationSpeechPreferences
 import com.driverprofitcalculator.app.capture.ProviderPreferences
 import com.driverprofitcalculator.app.capture.ProviderRegistry
 import com.driverprofitcalculator.app.capture.TripAnalysisPreferences
+import com.driverprofitcalculator.app.capture.TripOfferParser
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -70,6 +71,38 @@ class AndroidBridge(private val activity: MainActivity, private val voice: Nativ
     @JavascriptInterface fun acknowledgeNotification(id: String): Boolean = EncryptedNotificationStore(context).acknowledge(id)
     @JavascriptInterface fun setTripAnalysisSettings(json: String): Boolean =
         TripAnalysisPreferences(context).saveFromJson(json)
+    /** Parser-only synthetic smoke test. It never posts an Android notification or writes to the offer queue. */
+    @JavascriptInterface fun runSyntheticUberParserTest(): String {
+        val diagnostics = CaptureDiagnostics(context)
+        return try {
+            val provider = ProviderRegistry.forId("uber")
+                ?: throw IllegalStateException("provider_missing")
+            val title = "Ride request"
+            val text = "Fare: 120 EGP; pickup distance: 2 km; trip distance: 15 km; trip duration: 30 min"
+            if (!TripOfferParser.isOfferCandidate(provider, title, text)) {
+                diagnostics.increment(com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_FAILED)
+                diagnostics.recordError("synthetic_test_failed")
+                JSONObject().put("passed", false).put("stage", "candidate_detection").toString()
+            } else {
+                val offer = TripOfferParser.parse(provider, title, text)
+                val passed = offer.fare.value == 120.0 && offer.pickupDistanceKm.value == 2.0 &&
+                    offer.distanceKm.value == 15.0 && offer.durationMinutes.value == 30.0
+                diagnostics.increment(if (passed) com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_PASSED
+                    else com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_FAILED)
+                if (!passed) diagnostics.recordError("synthetic_test_failed")
+                JSONObject().put("passed", passed).put("stage", "provider_parser")
+                    .put("farePresent", offer.fare.value != null)
+                    .put("pickupPresent", offer.pickupDistanceKm.value != null)
+                    .put("distancePresent", offer.distanceKm.value != null)
+                    .put("durationPresent", offer.durationMinutes.value != null)
+                    .put("syntheticOnly", true).toString()
+            }
+        } catch (_: Exception) {
+            diagnostics.increment(com.driverprofitcalculator.app.capture.CaptureCounterNames.SYNTHETIC_TEST_FAILED)
+            diagnostics.recordError("synthetic_test_failed")
+            JSONObject().put("passed", false).put("stage", "exception").put("syntheticOnly", true).toString()
+        }
+    }
     @JavascriptInterface fun setProviderEnabled(id: String, enabled: Boolean): Boolean =
         ProviderPreferences.setEnabled(context, id, enabled)
     @JavascriptInterface fun setBackgroundAnnouncementsEnabled(enabled: Boolean): Boolean {
