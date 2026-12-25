@@ -84,6 +84,10 @@ class AndroidBridge(private val activity: MainActivity, private val voice: Nativ
         }).toString()
     @JavascriptInterface fun setBackgroundAnnouncementProviderEnabled(id: String, enabled: Boolean): Boolean =
         BackgroundOfferAnnouncer.setProviderEnabled(context, id, enabled)
+    @JavascriptInterface fun stopBackgroundAnnouncementsNow(): Boolean {
+        NotificationCaptureService.stopBackgroundAnnouncements()
+        return true
+    }
     @JavascriptInterface fun openNotificationAccessSettings(): Boolean = try {
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
