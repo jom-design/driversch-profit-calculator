@@ -59,6 +59,14 @@ interface CaptureCounters {
 
 object CaptureCounterNames {
     const val RECEIVED = "received"
+    const val LISTENER_RECEIVED = "listenerReceived"
+    const val UBER_RECEIVED = "uberReceived"
+    const val CAREEM_RECEIVED = "careemReceived"
+    const val DIDI_RECEIVED = "didiReceived"
+    const val INDRIVE_RECEIVED = "indriveReceived"
+    const val OFFER_CANDIDATE = "offerCandidate"
+    const val SYNTHETIC_TEST_PASSED = "syntheticTestPassed"
+    const val SYNTHETIC_TEST_FAILED = "syntheticTestFailed"
     const val UNSUPPORTED_PACKAGE = "unsupportedPackage"
     const val PROVIDER_DISABLED = "providerDisabled"
     const val GROUP_SUMMARY = "groupSummary"
@@ -89,7 +97,9 @@ object CaptureCounterNames {
     /** A failed event was kept in the journal for another attempt. */
     const val RETRY_SCHEDULED = "retryScheduled"
     val ALL = listOf(
-        RECEIVED, UNSUPPORTED_PACKAGE, PROVIDER_DISABLED, GROUP_SUMMARY, EMPTY_PAYLOAD, NOT_RELEVANT,
+        RECEIVED, LISTENER_RECEIVED, UBER_RECEIVED, CAREEM_RECEIVED, DIDI_RECEIVED, INDRIVE_RECEIVED,
+        OFFER_CANDIDATE, SYNTHETIC_TEST_PASSED, SYNTHETIC_TEST_FAILED,
+        UNSUPPORTED_PACKAGE, PROVIDER_DISABLED, GROUP_SUMMARY, EMPTY_PAYLOAD, NOT_RELEVANT,
         PARSER_FAILURE, DUPLICATE, UPDATED, STORED, PERSISTENCE_FAILURE, REMOVED, REMOVED_UNKNOWN,
         PROCESSING_EXCEPTION, QUEUE_RESET, JOURNAL_WRITE_FAILED, JOURNAL_READ_FAILED, JOURNAL_OVERFLOW,
         JOURNAL_DROPPED_STALE, JOURNAL_DROPPED_FAILED, JOURNAL_DROPPED_CORRUPT, RETRY_SCHEDULED,
@@ -149,14 +159,14 @@ class NotificationEventProcessor(
             counters.increment(CaptureCounterNames.EMPTY_PAYLOAD)
             return CaptureOutcome.EmptyPayload
         }
-        if (!ProviderRegistry.relevant(provider, title, text) ||
-            !TripOfferParser.isOfferCandidate(provider, title, text)
+        if (!TripOfferParser.isOfferCandidate(provider, title, text)
         ) {
             // A known driver-app package can post account, earnings and promotional notifications.
             // Only explicit trip intent or a provider-labelled fare amount may enter the offer queue.
             counters.increment(CaptureCounterNames.NOT_RELEVANT)
             return CaptureOutcome.NotRelevant
         }
+        counters.increment(CaptureCounterNames.OFFER_CANDIDATE)
         val fingerprint = fingerprintOf(title, text)
         val previous = store.seenFingerprint(id)
         if (previous == fingerprint) {
