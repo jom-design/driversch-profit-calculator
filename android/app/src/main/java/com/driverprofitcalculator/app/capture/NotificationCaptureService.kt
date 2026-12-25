@@ -144,14 +144,15 @@ class NotificationCaptureService : NotificationListenerService() {
         val isRecentPost = event.postedAtMillis > 0L &&
             System.currentTimeMillis() - event.postedAtMillis <= MAX_ANNOUNCEMENT_AGE_MS
         if (event.kind == CaptureEventKind.POSTED && isRecentPost && outcome is CaptureOutcome.Stored &&
-            BackgroundOfferAnnouncer.enabled(this)) {
+            true) {
             val payload = try {
                 val array = org.json.JSONArray(store.pendingJson())
                 (0 until array.length()).firstNotNullOfOrNull { index ->
                     array.optJSONObject(index)?.takeIf { it.optString("notificationId") == outcome.notificationId }
                 }
             } catch (_: Exception) { null }
-            if (payload != null) {
+            val providerId = payload?.optJSONObject("offer")?.optString("provider").orEmpty()
+            if (payload != null && BackgroundOfferAnnouncer.enabled(this, providerId)) {
                 val speaker = announcer ?: BackgroundOfferAnnouncer(this).also {
                     announcer = it
                     activeAnnouncer = it
