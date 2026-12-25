@@ -62,6 +62,22 @@ test('unknown fare mode, zero duration and 100 percent gross commission cannot b
   assert.equal(isSavableTripInput({ ...validTrip, fareMode: 'gross', commissionRate: 100 }, settings), false)
 })
 
+test('gross fare with an unset zero commission cannot produce a net profit or be saved', () => {
+  const trip = { ...validTrip, fareMode: 'gross', commissionRate: 0 }
+  const result = calculateTrip(trip, settings)
+  assert.equal(result.decision, 'review')
+  assert.match(result.decisionReason, /العمولة غير محددة/)
+  assert.equal(isSavableTripInput(trip, settings), false)
+  assert.ok([result.netFare, result.netProfit, result.totalCost].every(Number.isFinite))
+})
+
+test('gross fare with an explicit positive commission remains calculable', () => {
+  const trip = { ...validTrip, fareMode: 'gross', commissionRate: 10 }
+  const result = calculateTrip(trip, settings)
+  assert.equal(result.netFare, 148.5)
+  assert.equal(isSavableTripInput(trip, settings), true)
+})
+
 test('overflowing intermediate arithmetic is converted to a review result, never leaked', () => {
   const huge = { ...validTrip, fare: Number.MAX_VALUE, pickupKm: Number.MAX_VALUE, passengerKm: 1 }
   const result = calculateTrip(huge, settings)
