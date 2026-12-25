@@ -13,6 +13,7 @@ export const AR_TO_EN = {
   "الحد الأدنى لصافي الربح": "Minimum net profit",
   "الحد الأدنى للربح في الساعة": "Minimum hourly profit",
   "الحد الأدنى للعائد لكل كيلومتر": "Minimum return per kilometre",
+  "الحد الأدنى لصافي الربح لكل كم من مسافة الرحلة": "Minimum net profit per trip kilometre",
   "أقصى مسافة للوصول للراكب": "Maximum pickup distance",
   "أقصى مسافة للرحلة": "Maximum trip distance",
   "أقصى مدة للرحلة": "Maximum trip duration",
