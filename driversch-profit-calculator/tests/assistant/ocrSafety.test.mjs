@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { extractOcrDistances, extractOcrTripDuration } from '../../src/lib/ocr.ts'
+import { detectOcrApp, extractOcrDistances, extractOcrTripDuration } from '../../src/lib/ocr.ts'
 import { parseDistance, parseDuration } from '../../src/lib/numberParser.ts'
+
+test('OCR provider detection recognizes Careem Captain without guessing unknown brands', () => {
+  assert.equal(detectOcrApp('Careem Captain'), 'Careem')
+  assert.equal(detectOcrApp('كريم - عرض رحلة'), 'Careem')
+  assert.equal(detectOcrApp('Unknown driver app'), 'أخرى')
+})
 
 test('OCR extracts pickup and passenger distances only from explicit labels', () => {
   assert.deepEqual(
