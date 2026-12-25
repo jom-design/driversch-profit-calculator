@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, Archive, Check, ChevronDown, CircleHelp, ClipboardPaste, ShieldAlert, Trash2, X } from 'lucide-react'
 import { createInboxItem, markInboxParsed, requestInboxReview, updateInboxDraft, confirmInboxItem, rejectInboxItem, hasRequiredReviewData, deleteInboxItem, setInboxFieldReviewed } from './inbox'
 import { parseRideOffer } from './parser'
-import { classifyOfferAgainstFilters } from './offerFilters'
+import { defaultAllProviderFilterSettings, evaluateProviderFilters, FILTER_PROVIDERS, loadAllProviderFilterSettings, saveAllProviderFilterSettings, type FilterProvider } from './offerFilterSettings'
 import type { InboxItem, NativeProfitabilityPreview, RideOfferDraft, RideProvider } from './types'
 import { analysisTone, missingFieldLabels, RECOMMENDATION_LABELS, userDefaultLabels } from './nativeAnalysis.ts'
 import { detectBrowserCapabilities, type BrowserRuntimeLike } from '../platform/browserCapabilities'
@@ -74,18 +74,22 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
   const [sourceText, setSourceText] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [minFareFilter, setMinFareFilter] = useState('')
-  const [maxPickupFilter, setMaxPickupFilter] = useState('')
-  const [minNetProfitFilter, setMinNetProfitFilter] = useState('')
+  const [filterProvider, setFilterProvider] = useState<FilterProvider>('uber')
+  const [filterSettings, setFilterSettings] = useState(loadAllProviderFilterSettings)
+  useEffect(() => { saveAllProviderFilterSettings(filterSettings) }, [filterSettings])
   const capabilities = detectBrowserCapabilities(window as unknown as BrowserRuntimeLike)
   const selected = useMemo(() => items.find(item => item.id === selectedId) ?? null, [items, selectedId])
   const active = items.filter(item => item.status !== 'dismissed' && item.status !== 'rejected' && item.status !== 'transferred')
-  const criteria = {
-    minimumFare: minFareFilter.trim() === '' ? null : Number(minFareFilter),
-    maximumPickupKm: maxPickupFilter.trim() === '' ? null : Number(maxPickupFilter),
-    minimumNetProfit: minNetProfitFilter.trim() === '' ? null : Number(minNetProfitFilter)
+  const updateFilterRule = (provider: FilterProvider, key: keyof typeof filterSettings.uber, patch: Partial<{ enabled: boolean; value: number }>) => {
+    setFilterSettings(current => ({
+      ...current,
+      [provider]: { ...current[provider], [key]: { ...current[provider][key], ...patch } }
+    }))
   }
-  const classifyOffer = (item: InboxItem) => classifyOfferAgainstFilters(item, criteria)
+  const classifyOffer = (item: InboxItem) => {
+    if (item.draft.provider === 'unknown') return 'incomplete'
+    return evaluateProviderFilters(item, filterSettings[item.draft.provider as FilterProvider]).status
+  }
   const matchingOffers = active.filter(item => classifyOffer(item) === 'match')
   const addOffer = () => {
     const text = sourceText.trim()
@@ -180,16 +184,30 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
         <div><strong>{t('فلتر العروض قبل ما تراجعها', locale)}</strong><small>{t('الفلتر لا يقبل أو يرفض الرحلة؛ هو ترتيب وتقييم إرشادي فقط.', locale)}</small></div>
         <span className="offer-filter-count">{matchingOffers.length} {t('مطابق للشروط', locale)}</span>
       </div>
+      <label className="offer-filter-provider">{t('إعدادات فلاتر التطبيق', locale)}
+        <select value={filterProvider} onChange={event => setFilterProvider(event.target.value as FilterProvider)}>
+          {FILTER_PROVIDERS.map(provider => <option key={provider} value={provider}>{provider === 'uber' ? 'Uber Driver' : provider === 'careem' ? 'Careem Captain' : provider === 'didi' ? 'DiDi Driver' : 'inDrive'}</option>)}
+        </select>
+      </label>
       <div className="offer-filter-fields">
-        <label>{t('أقل أجرة (جنيه)', locale)}
-          <NumericInput allowEmpty value={minFareFilter === '' ? null : Number(minFareFilter)} onValueChange={value => setMinFareFilter(value === null ? '' : String(value))} placeholder={t('بدون حد', locale)} />
-        </label>
-        <label>{t('أقصى مسافة وصول (كم)', locale)}
-          <NumericInput allowEmpty value={maxPickupFilter === '' ? null : Number(maxPickupFilter)} onValueChange={value => setMaxPickupFilter(value === null ? '' : String(value))} placeholder={t('بدون حد', locale)} />
-        </label>
-        <label>{t('أقل صافي ربح (جنيه)', locale)}
-          <NumericInput allowEmpty value={minNetProfitFilter === '' ? null : Number(minNetProfitFilter)} onValueChange={value => setMinNetProfitFilter(value === null ? '' : String(value))} placeholder={t('بدون حد', locale)} />
-        </label>
+        {([
+          ['minimumFare', 'الحد الأدنى للأجرة', 'جنيه'],
+          ['minimumNetProfit', 'الحد الأدنى لصافي الربح', 'جنيه'],
+          ['minimumHourlyProfit', 'الحد الأدنى للربح في الساعة', 'جنيه/ساعة'],
+          ['minimumReturnPerKm', 'الحد الأدنى للعائد لكل كيلومتر', 'جنيه/كم'],
+          ['maximumPickupKm', 'أقصى مسافة للوصول للراكب', 'كم'],
+          ['maximumTripKm', 'أقصى مسافة للرحلة', 'كم'],
+          ['maximumDurationMinutes', 'أقصى مدة للرحلة', 'دقيقة']
+        ] as const).map(([key, label, unit]) => {
+          const rule = filterSettings[filterProvider][key]
+          return <label className="offer-filter-rule" key={key}>
+            <span>{t(label, locale)} ({unit})</span>
+            <span className="offer-filter-rule-controls">
+              <input type="checkbox" checked={rule.enabled} onChange={event => updateFilterRule(filterProvider, key, { enabled: event.target.checked })} aria-label={t('تفعيل ' + label, locale)} />
+              <NumericInput allowEmpty value={rule.value} onValueChange={value => updateFilterRule(filterProvider, key, { value: value ?? 0 })} />
+            </span>
+          </label>
+        })}
       </div>
       <p className="offer-filter-note">{t('لو بيانات الشرط غير موجودة، سيظهر العرض كبيانات غير كافية بدل تخمينها. صافي الربح لا يظهر إلا إذا اكتملت إعداداتك وبيانات العرض.', locale)}</p>
     </section>
