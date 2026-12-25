@@ -14,7 +14,7 @@ function candidate(value: number | null): FieldCandidate<number> {
 export function ocrDraftToInboxItem(ocr: OcrDraft, id: string, now = new Date()) {
   const validNumber = (value: unknown) => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0)
   if (!ocr || typeof ocr !== 'object' || typeof id !== 'string' || !id.trim() ||
-      !['Uber', 'DiDi', 'inDrive', 'أخرى'].includes(ocr.app) ||
+      !['Uber', 'Careem', 'DiDi', 'inDrive', 'أخرى'].includes(ocr.app) ||
       !['net', 'gross', 'unknown'].includes(ocr.fareMode) ||
       !validNumber(ocr.fare) || !validNumber(ocr.pickupKm) ||
       !validNumber(ocr.passengerKm) || !validNumber(ocr.totalMinutes) ||
@@ -24,6 +24,7 @@ export function ocrDraftToInboxItem(ocr: OcrDraft, id: string, now = new Date())
     throw new TypeError('Invalid OCR draft payload')
   }
   const provider: RideProvider = ocr.app === 'Uber' ? 'uber'
+    : ocr.app === 'Careem' ? 'careem'
     : ocr.app === 'DiDi' ? 'didi'
     : ocr.app === 'inDrive' ? 'indrive' : 'unknown'
   const draft: RideOfferDraft = {
