@@ -51,6 +51,7 @@ interface Props {
 }
 const providers = [
   { id: 'uber', label: 'Uber Driver' },
+  { id: 'careem', label: 'Careem Captain' },
   { id: 'didi', label: 'DiDi Driver' },
   { id: 'indrive', label: 'inDrive' }
 ] as const
