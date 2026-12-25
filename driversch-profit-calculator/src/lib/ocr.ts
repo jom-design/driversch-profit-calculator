@@ -52,7 +52,7 @@ export function detectOcrApp(text: string): AppName {
   const lower = text.toLowerCase()
   return /uberx|uber|صافي رسوم الخدمة/i.test(lower) ? 'Uber'
     : /indrive|in drive|اقترح أجرتك|القبول مقابل/i.test(lower) ? 'inDrive'
-    : /careem|كريم|captain/i.test(lower) ? 'Careem'
+    : /careem|كريم/i.test(lower) ? 'Careem'
     : /didi|ديدي/i.test(lower) ? 'DiDi' : 'أخرى'
 }
 
