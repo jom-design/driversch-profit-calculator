@@ -1,0 +1,9 @@
+.uber-card-access{margin:12px 0;padding:14px;border:1px solid var(--line,#d8e0eb);border-radius:13px;background:var(--surface-soft,rgba(127,145,170,.08))}
+.uber-card-access h3{margin:0 0 6px}
+.uber-card-access-explain,.uber-card-access-reason,.uber-card-access-help{font-size:.84rem;color:var(--muted,#68778c);line-height:1.7;margin:6px 0}
+.uber-card-access-state{font-weight:700;margin:8px 0;padding:6px 10px;border-radius:10px;background:#f3f5f8;color:#2b3a4f}
+.uber-card-access-state.state-enabled{background:#dfebea;color:#1d5c36}
+.uber-card-access-state.state-needs_consent,.uber-card-access-state.state-unavailable,.uber-card-access-state.state-not_enabled{background:#f6e7d4;color:#8a4f14}
+.uber-card-access-state.state-error{background:#f6dada;color:#7a1f1f}
+.uber-card-access-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.uber-card-access-actions button{min-height:40px;padding:0 12px;border-radius:10px}

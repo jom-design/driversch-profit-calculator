@@ -7,6 +7,7 @@ import type { InboxItem, NativeProfitabilityPreview, RideOfferDraft, RideProvide
 import { analysisTone, missingFieldLabels, RECOMMENDATION_LABELS, userDefaultLabels } from './nativeAnalysis.ts'
 import { detectBrowserCapabilities, type BrowserRuntimeLike } from '../platform/browserCapabilities'
 import AndroidNotificationPanel from './AndroidNotificationPanel'
+import UberCardAccessPanel from './UberCardAccessPanel'
 import NumericInput from '../components/NumericInput'
 import { acceptNativeNotification, type NativeNotificationPayload } from './notificationBridge'
 import './assistant-inbox.css'
@@ -193,6 +194,7 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
     </div>
 
     <AndroidNotificationPanel onImport={importNativeNotifications} locale={locale} />
+    <UberCardAccessPanel locale={locale} />
 
     <section className="offer-filter" aria-label={t('فلتر عروض الرحلات', locale)}>
       <div className="offer-filter-head">
