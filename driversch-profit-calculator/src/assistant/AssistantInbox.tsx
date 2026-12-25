@@ -209,7 +209,7 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
           ['minimumFare', 'الحد الأدنى للأجرة', 'جنيه'],
           ['minimumNetProfit', 'الحد الأدنى لصافي الربح', 'جنيه'],
           ['minimumHourlyProfit', 'الحد الأدنى للربح في الساعة', 'جنيه/ساعة'],
-          ['minimumReturnPerKm', 'الحد الأدنى للعائد لكل كيلومتر', 'جنيه/كم'],
+          ['minimumReturnPerKm', 'الحد الأدنى لصافي الربح لكل كم من مسافة الرحلة', 'جنيه/كم'],
           ['maximumPickupKm', 'أقصى مسافة للوصول للراكب', 'كم'],
           ['maximumTripKm', 'أقصى مسافة للرحلة', 'كم'],
           ['maximumDurationMinutes', 'أقصى مدة للرحلة', 'دقيقة']
