@@ -107,6 +107,7 @@ export const AR_TO_EN = {
   "عروض اجتازت اكتشاف نوع الرحلة": "Notifications identified as ride offers",
   "نجاح الاختبار الاصطناعي": "Synthetic test passes",
   "فشل الاختبار الاصطناعي": "Synthetic test failures",
+  "فشل اختبار Parser الاصطناعي": "Synthetic parser test failed",
   "آخر حدث مستلم": "Last event received",
   "آخر خطأ تقني": "Last technical error",
   "لا يوجد": "None",
