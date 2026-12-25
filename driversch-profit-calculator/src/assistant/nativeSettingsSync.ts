@@ -1,6 +1,6 @@
 import type { Settings } from '../types'
 
-const PROVIDER_BY_APP: Readonly<Record<string, string>> = { Uber: 'uber', DiDi: 'didi', inDrive: 'indrive' }
+const PROVIDER_BY_APP: Readonly<Record<string, string>> = { Uber: 'uber', Careem: 'careem', DiDi: 'didi', inDrive: 'indrive' }
 
 /**
  * Payload for the native trip analysis. It takes SAVED settings only: values edited on the settings
