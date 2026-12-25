@@ -58,6 +58,15 @@ class NotificationEventProcessorTest {
     ) = Triple(NotificationEventProcessor(store, { it in enabled }, counters), store, counters)
 
     @Test
+    fun explicitJourneyIntentIsNotDroppedByTheLegacyKeywordGate() {
+        val (p, store, counters) = processor()
+        val outcome = p.process(event(title = "Journey request", text = "Please review this incoming trip"))
+        assertTrue(outcome is CaptureOutcome.Stored)
+        assertEquals(1, store.saved.size)
+        assertEquals(1, counters.get(CaptureCounterNames.OFFER_CANDIDATE))
+    }
+
+    @Test
     fun newOfferIsStoredOnce() {
         val (p, store, c) = processor()
         val outcome = p.process(event())
