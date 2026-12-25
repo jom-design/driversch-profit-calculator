@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/full-driver-assistant-20261114
+      - feat/driver-offer-filter-recommendation-20261225
     paths:
       - "android/**"
       - ".github/workflows/android-release-qa.yml"
