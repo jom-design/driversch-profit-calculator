@@ -40,7 +40,7 @@ interface Status {
   /** Events journaled and waiting for processing. */
   queuedEvents?: number
   /** Aggregate counters from the native capture service. Names match CaptureCounterNames. */
-  captureCounters?: Record<string, number>
+  captureCounters?: Record<string, number | string>
 }
 /** Counters that mean an event was not stored or not processed. Duplicates and unsupported apps are normal. */
 const FAILURE_COUNTERS = ['persistenceFailure', 'processingException', 'journalWriteFailed', 'journalReadFailed',
