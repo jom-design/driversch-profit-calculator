@@ -84,6 +84,23 @@ class BackgroundOfferAnnouncer(context: Context) : TextToSpeech.OnInitListener {
         fun enabled(context: Context): Boolean =
             context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
 
+        fun enabled(context: Context, providerId: String): Boolean {
+            if (providerId !in setOf("uber", "careem", "didi", "indrive")) return false
+            val prefs = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            return prefs.getBoolean(KEY_ENABLED, false) && prefs.getBoolean("provider:$providerId", true)
+        }
+
+        fun providerEnabled(context: Context, providerId: String): Boolean =
+            providerId in setOf("uber", "careem", "didi", "indrive") &&
+                context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                    .getBoolean("provider:$providerId", true)
+
+        fun setProviderEnabled(context: Context, providerId: String, enabled: Boolean): Boolean {
+            if (providerId !in setOf("uber", "careem", "didi", "indrive")) return false
+            return context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .edit().putBoolean("provider:$providerId", enabled).commit()
+        }
+
         fun setEnabled(context: Context, enabled: Boolean): Boolean =
             context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                 .edit().putBoolean(KEY_ENABLED, enabled).commit()
