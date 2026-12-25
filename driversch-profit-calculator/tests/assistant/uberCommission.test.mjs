@@ -38,7 +38,9 @@ test('changing Uber does not change the other platforms', () => {
 test('changing Other does not change Uber, and Other is never copied into Uber', () => {
   const s = settingsWith({ Uber: 0, 'أخرى': 25 })
   assert.equal(s.commission.Uber, 0)
-  assert.equal(calculateTrip(forApp('Uber', s), s).netFare, 100)
+  const uber = calculateTrip(forApp('Uber', s), s)
+  assert.equal(uber.decision, 'review')
+  assert.match(uber.decisionReason, /العمولة غير محددة/)
   assert.equal(calculateTrip(forApp('أخرى', s), s).netFare, 75)
 })
 
@@ -66,12 +68,12 @@ test('an old backup without Uber imports, with Uber at 0 and the other commissio
   assert.equal(result.value.settings.commission['أخرى'], 7)
 })
 
-test('a new backup keeps all four commissions through export and import', () => {
-  const s = settingsWith({ Uber: 11, inDrive: 22, DiDi: 33, 'أخرى': 44 })
+test('a new backup keeps all five commissions through export and import', () => {
+  const s = settingsWith({ Uber: 11, Careem: 55, inDrive: 22, DiDi: 33, 'أخرى': 44 })
   const exported = JSON.parse(JSON.stringify({ schemaVersion: 1, settings: s, trips: [] }))
   const restored = normalizeBackup(exported, DEFAULT_SETTINGS)
   assert.equal(restored.ok, true)
-  assert.deepEqual(restored.value.settings.commission, { Uber: 11, inDrive: 22, DiDi: 33, 'أخرى': 44 })
+  assert.deepEqual(restored.value.settings.commission, { Uber: 11, Careem: 55, inDrive: 22, DiDi: 33, 'أخرى': 44 })
 })
 
 test('Arabic-Indic and Persian commission text give the same values', () => {
