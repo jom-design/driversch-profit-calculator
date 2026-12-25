@@ -1,4 +1,4 @@
-export type RideProvider = 'uber' | 'didi' | 'indrive' | 'unknown'
+export type RideProvider = 'uber' | 'careem' | 'didi' | 'indrive' | 'unknown'
 export type CaptureSource = 'notification' | 'screenshot' | 'camera' | 'manual' | 'web-share'
 
 export type RideFieldName = 'fare' | 'distanceKm' | 'durationMinutes' | 'pickupDistanceKm' | 'currency'
