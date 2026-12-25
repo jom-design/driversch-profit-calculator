@@ -40,3 +40,18 @@
 .inbox-native-analysis.tone-insufficient .inbox-net-profit b{font-size:1rem;color:var(--muted,#68778c)}
 .inbox-recommendation{display:inline-block;font-weight:700;font-size:.9rem;margin-bottom:6px}
 .inbox-unverified,.inbox-missing{font-size:.82rem;color:var(--muted,#68778c);margin:6px 0}
+
+.offer-filter{margin:12px 0 16px;padding:14px;border:1px solid var(--line,#d8e0eb);border-radius:13px;background:var(--surface-soft,rgba(127,145,170,.08))}
+.offer-filter-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.offer-filter-head>div{display:grid;gap:4px}
+.offer-filter-head small,.offer-filter-note{font-size:.78rem;color:var(--muted,#68778c);line-height:1.7}
+.offer-filter-count{border-radius:20px;padding:6px 10px;background:rgba(47,125,79,.12);color:#2f8f58;font-weight:800;font-size:.8rem}
+.offer-filter-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.offer-filter-fields label{display:grid;gap:6px;font-size:.82rem;font-weight:700}
+.offer-filter-fields input{width:100%;min-width:0}
+.offer-filter-note{margin:10px 0 0}
+.offer-filter-result{font-weight:700}
+.filter-match{color:#2f8f58}
+.filter-below{color:#b66b24}
+.filter-incomplete{color:#a07825}
+@media(max-width:620px){.offer-filter-fields{grid-template-columns:1fr}}
