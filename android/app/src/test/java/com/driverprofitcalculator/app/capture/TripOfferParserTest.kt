@@ -18,6 +18,20 @@ class TripOfferParserTest {
         hourlyTarget = 75.0,
     )
 
+    @Test fun `all four providers require a ride intent or labelled fare instead of generic earnings`() {
+        listOf("uber", "careem", "didi", "indrive").forEach { id ->
+            val provider = ProviderRegistry.forId(id)!!
+            assertFalse(TripOfferParser.isOfferCandidate(provider, "Weekly earnings", "You earned 95 EGP today"))
+            assertTrue(TripOfferParser.isOfferCandidate(provider, "New trip request", "Open the app to review"))
+        }
+    }
+
+    @Test fun `fare labels qualify but bare currency and numbers do not`() {
+        val provider = ProviderRegistry.forId("uber")!!
+        assertTrue(TripOfferParser.isOfferCandidate(provider, "Offer", "Fare: 95 EGP"))
+        assertFalse(TripOfferParser.isOfferCandidate(provider, "Account", "Balance: 95 EGP"))
+    }
+
     @Test fun `uber extracts only explicitly labelled offer values`() {
         val offer = TripOfferParser.parse(
             ProviderRegistry.forId("uber")!!,
