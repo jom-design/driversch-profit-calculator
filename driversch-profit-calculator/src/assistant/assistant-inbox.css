@@ -63,3 +63,5 @@
 .offer-filter-rule-controls>input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#16856b}
 .offer-filter-rule-controls .numeric-input,.offer-filter-rule-controls input:not([type=checkbox]){min-width:0;flex:1}
 @media(min-width:900px){.offer-filter-fields{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.offer-filter-reason{display:block;color:var(--muted,#68778c);font-size:.72rem;line-height:1.55;overflow-wrap:anywhere}
