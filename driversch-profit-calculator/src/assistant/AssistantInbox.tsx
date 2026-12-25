@@ -203,7 +203,7 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
           return <label className="offer-filter-rule" key={key}>
             <span>{t(label, locale)} ({unit})</span>
             <span className="offer-filter-rule-controls">
-              <input type="checkbox" checked={rule.enabled} onChange={event => updateFilterRule(filterProvider, key, { enabled: event.target.checked })} aria-label={t('تفعيل ' + label, locale)} />
+              <input type="checkbox" checked={rule.enabled} onChange={event => updateFilterRule(filterProvider, key, { enabled: event.target.checked })} aria-label={label} />
               <NumericInput allowEmpty value={rule.value} onValueChange={value => updateFilterRule(filterProvider, key, { value: value ?? 0 })} />
             </span>
           </label>
