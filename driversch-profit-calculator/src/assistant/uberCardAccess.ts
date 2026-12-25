@@ -6,11 +6,20 @@ export interface UberCardAccessStatus {
   consented: boolean
   lastCardAt: number
   lastReason: string
+  /** Optional diagnostics from newer native builds. Counts and codes only, never card text. */
+  diagnosis?: string
+  eventsFromUber?: number
+  lastEventType?: string
+  lastWindowCount?: number
+  lastNodeCount?: number
+  lastLineCount?: number
+  lastTruncated?: boolean
+  lastOutcome?: string
 }
 
 export type UberCardAccessState = 'unknown' | 'unavailable' | 'not_enabled' | 'needs_consent' | 'enabled' | 'error'
 
-const REASONS = ['not_started', 'not_consented', 'no_window', 'no_offer_text', 'duplicate_recent', 'submitted', 'error'] as const
+const REASONS = ['not_started', 'not_consented', 'no_window', 'empty_tree', 'no_offer_text', 'duplicate_recent', 'submitted', 'error'] as const
 
 /** Returns null for anything that is not a well-formed status, so the UI never guesses. */
 export function parseUberCardAccessStatus(raw: unknown): UberCardAccessStatus | null {
@@ -26,14 +35,39 @@ export function parseUberCardAccessStatus(raw: unknown): UberCardAccessStatus | 
     ? source.lastCardAt : 0
   const lastReason = typeof source.lastReason === 'string' && (REASONS as readonly string[]).includes(source.lastReason)
     ? source.lastReason : 'error'
-  return {
+  const num = (key: string) => typeof source[key] === 'number' && Number.isFinite(source[key] as number) ? source[key] as number : undefined
+  const str = (key: string) => typeof source[key] === 'string' ? source[key] as string : undefined
+  const parsed: UberCardAccessStatus = {
     installed: source.installed as boolean,
     enabledInSettings: source.enabledInSettings as boolean,
     connected: source.connected as boolean,
     consented: source.consented as boolean,
     lastCardAt,
     lastReason,
+    diagnosis: str('diagnosis'),
+    eventsFromUber: num('eventsFromUber'),
+    lastEventType: str('lastEventType'),
+    lastWindowCount: num('lastWindowCount'),
+    lastNodeCount: num('lastNodeCount'),
+    lastLineCount: num('lastLineCount'),
+    lastTruncated: typeof source.lastTruncated === 'boolean' ? source.lastTruncated : undefined,
+    lastOutcome: str('lastOutcome'),
   }
+  return Object.fromEntries(Object.entries(parsed).filter(([, value]) => value !== undefined)) as UberCardAccessStatus
+}
+
+/** Stage codes from UberCaptureDiagnostics.diagnose, in the order the path runs. */
+export type UberCaptureDiagnosis = 'not_enabled' | 'not_connected' | 'not_consented' | 'no_events' | 'no_window'
+  | 'empty_tree' | 'parser_no_offer' | 'processor_not_relevant' | 'extracted' | 'waiting_for_processor'
+  | 'waiting_for_card' | 'processor_other'
+
+export function diagnosisCode(status: UberCardAccessStatus | null): UberCaptureDiagnosis | null {
+  const raw = status?.diagnosis
+  if (!raw) return null
+  const known: UberCaptureDiagnosis[] = ['not_enabled', 'not_connected', 'not_consented', 'no_events', 'no_window',
+    'empty_tree', 'parser_no_offer', 'processor_not_relevant', 'extracted', 'waiting_for_processor', 'waiting_for_card']
+  if ((known as string[]).includes(raw)) return raw as UberCaptureDiagnosis
+  return raw.startsWith('processor_') ? 'processor_other' : null
 }
 
 /**

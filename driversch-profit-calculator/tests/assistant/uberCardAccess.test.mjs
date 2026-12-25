@@ -51,3 +51,24 @@ test('an error reason is reported as error', () => {
 test('a missing installation is unavailable', () => {
   assert.equal(uberCardAccessState({ ...base, installed: false }, true), 'unavailable')
 })
+
+import { diagnosisCode } from '../../src/assistant/uberCardAccess.ts'
+
+test('diagnosis codes map to known stages and never expose free text', () => {
+  const withDiag = (diagnosis) => parseUberCardAccessStatus({ ...base, diagnosis })
+  assert.equal(diagnosisCode(withDiag('empty_tree')), 'empty_tree')
+  assert.equal(diagnosisCode(withDiag('processor_not_relevant')), 'processor_not_relevant')
+  assert.equal(diagnosisCode(withDiag('processor_parser_failure')), 'processor_other')
+  assert.equal(diagnosisCode(withDiag('something else entirely')), null)
+  assert.equal(diagnosisCode(parseUberCardAccessStatus(base)), null)
+})
+
+test('optional counters are kept only when they are numbers', () => {
+  const parsed = parseUberCardAccessStatus({ ...base, eventsFromUber: 'many', lastNodeCount: 42 })
+  assert.equal(parsed.eventsFromUber, undefined)
+  assert.equal(parsed.lastNodeCount, 42)
+})
+
+test('empty_tree is a known reason and does not collapse to error', () => {
+  assert.equal(parseUberCardAccessStatus({ ...base, lastReason: 'empty_tree' }).lastReason, 'empty_tree')
+})

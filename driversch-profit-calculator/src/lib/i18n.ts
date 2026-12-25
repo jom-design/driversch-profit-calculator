@@ -5,6 +5,23 @@ export type AppLocale = 'ar' | 'en'
  * notes are intentionally not translated: they are user/source content, not interface copy.
  */
 export const AR_TO_EN = {
+  "التشخيص: الخدمة غير مفعّلة في إعدادات Android.": "Diagnosis: the service is not enabled in Android settings.",
+  "التشخيص: الخدمة مفعّلة لكنها غير متصلة بالتطبيق. أعد فتح التطبيق.": "Diagnosis: the service is enabled but not connected to the app. Reopen the app.",
+  "التشخيص: الخدمة مفعّلة لكنك لم توافق على القراءة بعد.": "Diagnosis: the service is enabled but you have not agreed to reading yet.",
+  "التشخيص: لم تصل أي أحداث من Uber Driver. افتح التطبيق واستنَ ظهور طلب.": "Diagnosis: no events have arrived from Uber Driver. Open the app and wait for a request.",
+  "التشخيص: وصل حدث من Uber لكن لا توجد نافذة قابلة للقراءة.": "Diagnosis: an Uber event arrived but there is no readable window.",
+  "التشخيص: نافذة Uber بدون نصوص قابلة للقراءة. Uber قد لا يعرض نص البطاقة لخدمات Accessibility.": "Diagnosis: the Uber window has no readable text. Uber may not expose card text to accessibility services.",
+  "التشخيص: قُرئت عناصر من الشاشة لكن لم يظهر فيها نص عرض (أجرة أو مسافة أو وقت).": "Diagnosis: screen elements were read but no offer text (fare, distance or time) appeared.",
+  "التشخيص: ظهر نص عرض لكن المحرك رفضه لأنه لا يحتوي نمط طلب رحلة واضح.": "Diagnosis: offer text appeared but the engine rejected it because it has no clear trip-request pattern.",
+  "التشخيص: تم استخراج العرض وإضافته لسجل العروض.": "Diagnosis: the offer was extracted and added to the offer log.",
+  "التشخيص: تم إرسال العرض للمعالجة…": "Diagnosis: the offer was sent for processing…",
+  "التشخيص: في انتظار ظهور بطاقة عرض.": "Diagnosis: waiting for an offer card to appear.",
+  "التشخيص: توقفت المعالجة عند المحرك المشترك. راجع رمز النتيجة.": "Diagnosis: processing stopped at the shared engine. Check the result code.",
+  "أحداث Uber المستلمة": "Uber events received",
+  "النوافذ": "Windows",
+  "العناصر": "Elements",
+  "مقطوعة": "truncated",
+  "النصوص": "Text lines",
   "قراءة عروض Uber": "Read Uber offers",
   "تقرأ الخدمة بطاقة العرض الظاهرة فقط لتحليل ربحيتها. لا تقبل الرحلات ولا ترفضها ولا تتحكم في تطبيق Uber.": "The service reads only the visible offer card to analyze its profitability. It never accepts or rejects trips and never controls the Uber app.",
   "جاري التحقق من حالة الخدمة…": "Checking service status…",

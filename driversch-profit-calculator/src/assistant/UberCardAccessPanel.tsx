@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { parseUberCardAccessStatus, uberCardAccessState, type UberCardAccessState, type UberCardAccessStatus } from './uberCardAccess'
+import { diagnosisCode, parseUberCardAccessStatus, uberCardAccessState, type UberCaptureDiagnosis, type UberCardAccessState, type UberCardAccessStatus } from './uberCardAccess'
 import { t, type TranslationKey } from '../lib/i18n'
 import './uber-card-access.css'
 
@@ -20,6 +20,21 @@ const STATE_TEXT: Record<UberCardAccessState, TranslationKey> = {
   needs_consent: 'الخدمة مفعّلة، لكن لم توافق بعد على قراءة بطاقة العرض.',
   enabled: 'الخدمة مفعّلة وجاهزة لقراءة بطاقات Uber للتحليل.',
   error: 'حدث خطأ أثناء قراءة حالة الخدمة.',
+}
+
+const DIAGNOSIS_TEXT: Record<UberCaptureDiagnosis, TranslationKey> = {
+  not_enabled: 'التشخيص: الخدمة غير مفعّلة في إعدادات Android.',
+  not_connected: 'التشخيص: الخدمة مفعّلة لكنها غير متصلة بالتطبيق. أعد فتح التطبيق.',
+  not_consented: 'التشخيص: الخدمة مفعّلة لكنك لم توافق على القراءة بعد.',
+  no_events: 'التشخيص: لم تصل أي أحداث من Uber Driver. افتح التطبيق واستنَ ظهور طلب.',
+  no_window: 'التشخيص: وصل حدث من Uber لكن لا توجد نافذة قابلة للقراءة.',
+  empty_tree: 'التشخيص: نافذة Uber بدون نصوص قابلة للقراءة. Uber قد لا يعرض نص البطاقة لخدمات Accessibility.',
+  parser_no_offer: 'التشخيص: قُرئت عناصر من الشاشة لكن لم يظهر فيها نص عرض (أجرة أو مسافة أو وقت).',
+  processor_not_relevant: 'التشخيص: ظهر نص عرض لكن المحرك رفضه لأنه لا يحتوي نمط طلب رحلة واضح.',
+  extracted: 'التشخيص: تم استخراج العرض وإضافته لسجل العروض.',
+  waiting_for_processor: 'التشخيص: تم إرسال العرض للمعالجة…',
+  waiting_for_card: 'التشخيص: في انتظار ظهور بطاقة عرض.',
+  processor_other: 'التشخيص: توقفت المعالجة عند المحرك المشترك. راجع رمز النتيجة.',
 }
 
 const REASON_TEXT: Record<string, TranslationKey> = {
@@ -92,6 +107,19 @@ export default function UberCardAccessPanel({ locale }: { locale: 'ar' | 'en' })
         {t('تقرأ الخدمة بطاقة العرض الظاهرة فقط لتحليل ربحيتها. لا تقبل الرحلات ولا ترفضها ولا تتحكم في تطبيق Uber.', locale)}
       </p>
       <p className={`uber-card-access-state state-${state}`} role="status">{t(STATE_TEXT[state], locale)}</p>
+      {status && diagnosisCode(status) && (
+        <p className="uber-card-access-reason" data-diagnosis={diagnosisCode(status)}>
+          {t(DIAGNOSIS_TEXT[diagnosisCode(status)!], locale)}
+        </p>
+      )}
+      {status && status.eventsFromUber !== undefined && (
+        <p className="uber-card-access-reason">
+          {t('أحداث Uber المستلمة', locale)}: {status.eventsFromUber}
+          {status.lastWindowCount !== undefined && <> · {t('النوافذ', locale)}: {status.lastWindowCount}</>}
+          {status.lastNodeCount !== undefined && <> · {t('العناصر', locale)}: {status.lastNodeCount}{status.lastTruncated ? ' (' + t('مقطوعة', locale) + ')' : ''}</>}
+          {status.lastLineCount !== undefined && <> · {t('النصوص', locale)}: {status.lastLineCount}</>}
+        </p>
+      )}
       {status && (
         <p className="uber-card-access-reason">
           {t('آخر نتيجة', locale)}: {t(REASON_TEXT[status.lastReason] ?? 'حدث خطأ داخلي', locale)}
