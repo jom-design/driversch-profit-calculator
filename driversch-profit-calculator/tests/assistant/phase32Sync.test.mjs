@@ -14,6 +14,7 @@ test('native settings payload carries the saved values and the active provider',
 })
 
 test('native settings payload maps every known app and falls back to unknown', () => {
+  assert.equal(JSON.parse(nativeTripSettingsPayload(DEFAULT_SETTINGS, 'Careem', 'gross')).activeProvider, 'careem')
   assert.equal(JSON.parse(nativeTripSettingsPayload(DEFAULT_SETTINGS, 'DiDi', 'gross')).activeProvider, 'didi')
   assert.equal(JSON.parse(nativeTripSettingsPayload(DEFAULT_SETTINGS, 'inDrive', 'net')).activeProvider, 'indrive')
   assert.equal(JSON.parse(nativeTripSettingsPayload(DEFAULT_SETTINGS, 'أخرى', 'unknown')).activeProvider, 'unknown')
