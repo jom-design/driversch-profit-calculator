@@ -10,11 +10,13 @@
 | التطبيق | Package ID | حالة التحقق |
 |---|---|---|
 | Uber Driver | `com.ubercab.driver` | مطابق لمعرّف تطبيق Uber Driver على Google Play |
+| Careem Captain | `com.careem.adma` | مطابق لمعرّف تطبيق Careem على Google Play؛ صيغة إشعار العرض لم تُتحقق على جهاز حقيقي |
 | DiDi Driver | `com.didiglobal.driver` | مطابق لمعرّف تطبيق DiDi Driver على Google Play |
 | inDrive | `sinet.startup.inDriver` | تطبيق inDrive الرسمي الموحّد الذي يتيح وضع السائق |
 
 المصادر:
 - https://play.google.com/store/apps/details?id=com.ubercab.driver
+- https://play.google.com/store/apps/details?id=com.careem.adma
 - https://play.google.com/store/apps/details?id=com.didiglobal.driver
 - https://play.google.com/store/apps/details?id=sinet.startup.inDriver
 
@@ -37,7 +39,7 @@
 - النص الخام يُخزّن مؤقتًا مشفرًا لمدة أقصاها 6 ساعات، بحد أقصى 50 إشعارًا منتظرًا.
 - يحتفظ التطبيق بآخر 200 معرّف تم استيراده لمنع تكرار تحديث الإشعار نفسه.
 - كلمات التصفية لا تضمن اكتشاف كل صيغة إشعار؛ يجب مراجعة كل عنصر يدويًا.
-- لا توجد حاليًا عينات إشعارات حقيقية من أجهزة السائقين؛ لذلك لم ندّعِ اكتمال parsing الخاص بكل إصدار.
+- لا توجد حاليًا عينات إشعارات حقيقية من أجهزة السائقين؛ لذلك لم ندّعِ اكتمال parsing الخاص بكل إصدار. دعم Careem أُضيف إلى package detection والـ parser والواجهة، لكن صيغة payload لم تُتحقق على جهاز حقيقي.
 
 ## البناء
 من جذر المستودع:
