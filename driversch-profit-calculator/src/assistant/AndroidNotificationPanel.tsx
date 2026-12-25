@@ -214,7 +214,7 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
       {syntheticResult && <p role="status">{syntheticResult.passed ? t('نجح اختبار Parser الاصطناعي؛ هذا لا يثبت استقبال إشعار Uber حقيقي.', locale) : t('فشل اختبار Parser الاصطناعي', locale)} · {syntheticResult.stage}</p>}
     </details>}
     {(status?.queuedEvents ?? 0) > 0 && <p className="android-capture-message" role="status">{t('إشعارات بانتظار المعالجة', locale)}: {status?.queuedEvents}</p>}
-    {(status?.captureCounters?.duplicate ?? 0) > 0 && <p className="android-capture-message" role="status">{t('تم تجاهل إشعارات مكررة ولم تُعالج مرتين', locale)}: {status?.captureCounters?.duplicate}</p>}
+    {counterValue(status?.captureCounters, 'duplicate') > 0 && <p className="android-capture-message" role="status">{t('تم تجاهل إشعارات مكررة ولم تُعالج مرتين', locale)}: {status?.captureCounters?.duplicate}</p>}
     {failureTotal(status?.captureCounters) > 0 && <p className="android-capture-message" role="alert">{t('تعذر حفظ أو معالجة بعض الإشعارات. تفاصيل العدادات محفوظة محليًا ولم يُحذف شيء من بيانات الرحلات.', locale)}: {failureTotal(status?.captureCounters)}</p>}
     <div className="android-speech-settings">
       <label className="android-provider android-announcement-toggle">
