@@ -70,7 +70,7 @@ object TripOfferParser {
             "careem" -> "(?:fare|trip fare|captain fare|الأجرة|الاجرة|أجرة|قيمة الرحلة|سعر الرحلة|المبلغ المستحق)"
             else -> return false
         }
-        return Regex("$fareLabel\\s*[:：]?\\s*(?:EGP\\s*)?$NUMBER\\s*(?:EGP|جنيه|ج\\.م)?", RegexOption.IGNORE_CASE)
+        return Regex("$fareLabel\\s*[:：]?\\s*(?:EGP\\s*)?$NUMBER\\s*(?:EGP|جنيه|ج\\.م)", RegexOption.IGNORE_CASE)
             .containsMatchIn(source)
     }
 
