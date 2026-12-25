@@ -1,7 +1,7 @@
-export type AppName = 'Uber' | 'DiDi' | 'inDrive' | 'أخرى'
+export type AppName = 'Uber' | 'Careem' | 'DiDi' | 'inDrive' | 'أخرى'
 export type FareMode = 'net' | 'gross' | 'unknown'
 // Each platform has its own commission. Values are user settings: no real-world rate is assumed.
-export type CommissionApp = 'Uber' | 'inDrive' | 'DiDi' | 'أخرى'
+export type CommissionApp = 'Uber' | 'Careem' | 'inDrive' | 'DiDi' | 'أخرى'
 export type Decision = 'accept' | 'review' | 'reject'
 export interface Settings {
   fuelPrice: number
@@ -53,7 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   minNetProfit: 50,
   hourlyTarget: 75,
   // 0% is a placeholder until the driver enters the rate that applies to them.
-  commission: { Uber: 0, inDrive: 0, DiDi: 0, 'أخرى': 0 },
+  commission: { Uber: 0, Careem: 0, inDrive: 0, DiDi: 0, 'أخرى': 0 },
   // null is "not set": the analysis then reports the missing input instead of assuming zero.
   defaultReturnKm: null,
   defaultExtraExpenses: null
