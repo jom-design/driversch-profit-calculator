@@ -5,6 +5,7 @@ export type AppLocale = 'ar' | 'en'
  * notes are intentionally not translated: they are user/source content, not interface copy.
  */
 export const AR_TO_EN = {
+  "فلتر عروض الرحلات": "Ride offer filters",
   "فلتر العروض قبل ما تراجعها": "Filter offers before reviewing",
   "الفلتر لا يقبل أو يرفض الرحلة؛ هو ترتيب وتقييم إرشادي فقط.": "The filter never accepts or rejects a trip; it only sorts and evaluates offers as guidance.",
   "مطابق للشروط": "Matches your filters",
