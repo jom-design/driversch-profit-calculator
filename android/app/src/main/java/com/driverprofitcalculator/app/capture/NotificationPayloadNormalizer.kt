@@ -56,7 +56,6 @@ object NotificationPayloadNormalizer {
         val cleanTitle = title.trim().take(300)
         val cleanText = text.trim().take(4000)
         if ((cleanTitle.isBlank() && cleanText.isBlank()) ||
-            !ProviderRegistry.relevant(provider, cleanTitle, cleanText) ||
             !TripOfferParser.isOfferCandidate(provider, cleanTitle, cleanText)
         ) return null
         val offer = TripOfferParser.parse(provider, cleanTitle, cleanText)
