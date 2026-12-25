@@ -143,8 +143,7 @@ class NotificationCaptureService : NotificationListenerService() {
         val outcome = processor.process(event)
         val isRecentPost = event.postedAtMillis > 0L &&
             System.currentTimeMillis() - event.postedAtMillis <= MAX_ANNOUNCEMENT_AGE_MS
-        if (event.kind == CaptureEventKind.POSTED && isRecentPost && outcome is CaptureOutcome.Stored &&
-            true) {
+        if (event.kind == CaptureEventKind.POSTED && isRecentPost && outcome is CaptureOutcome.Stored) {
             val payload = try {
                 val array = org.json.JSONArray(store.pendingJson())
                 (0 until array.length()).firstNotNullOfOrNull { index ->
