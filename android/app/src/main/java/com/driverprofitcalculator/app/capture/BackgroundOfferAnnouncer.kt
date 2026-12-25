@@ -96,6 +96,7 @@ internal object BackgroundOfferSpeech {
         val offer = payload.optJSONObject("offer") ?: return null
         val provider = when (offer.optString("provider")) {
             "uber" -> "أوبر"
+            "careem" -> "كريم"
             "didi" -> "ديدي"
             "indrive" -> "إن درايف"
             else -> return null
