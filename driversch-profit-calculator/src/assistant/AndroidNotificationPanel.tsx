@@ -45,7 +45,7 @@ interface Status {
 /** Counters that mean an event was not stored or not processed. Duplicates and unsupported apps are normal. */
 const FAILURE_COUNTERS = ['persistenceFailure', 'processingException', 'journalWriteFailed', 'journalReadFailed',
   'journalOverflow', 'journalDroppedStale', 'journalDroppedFailed', 'journalDroppedCorrupt']
-function failureTotal(counters: Record<string, number> | undefined): number {
+function failureTotal(counters: Record<string, number | string> | undefined): number {
   return FAILURE_COUNTERS.reduce((sum, name) => sum + (typeof counters?.[name] === 'number' ? counters[name] : 0), 0)
 }
 interface SpeechApp { packageName: string; label: string; enabled: boolean }
