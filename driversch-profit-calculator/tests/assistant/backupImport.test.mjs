@@ -93,6 +93,15 @@ test('export then import returns the same settings and trips', () => {
   assert.deepEqual(restored.value.trips, [exportedTrip])
 })
 
+test('Careem commission and saved trips survive backup import', () => {
+  const settings = { ...DEFAULT_SETTINGS, commission: { ...DEFAULT_SETTINGS.commission, Careem: 13.5 } }
+  const careemTrip = trip({ app: 'Careem' })
+  const result = normalizeBackup(backup(settings, [careemTrip]), DEFAULT_SETTINGS)
+  assert.equal(result.ok, true)
+  assert.equal(result.value.settings.commission.Careem, 13.5)
+  assert.equal(result.value.trips[0].app, 'Careem')
+})
+
 test('wrong format or version is refused', () => {
   assert.equal(normalizeBackup({ schemaVersion: 2, settings: {}, trips: [] }, DEFAULT_SETTINGS).ok, false)
   assert.equal(normalizeBackup(null, DEFAULT_SETTINGS).ok, false)
