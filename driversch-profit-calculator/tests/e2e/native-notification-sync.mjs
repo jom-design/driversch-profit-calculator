@@ -65,6 +65,13 @@ try {
         })
       },
       getPendingNotificationsJson() { return JSON.stringify(pending) },
+      getNotificationSpeechAppsJson() { return JSON.stringify([]) },
+      getBackgroundAnnouncementProvidersJson() { return JSON.stringify([]) },
+      setNotificationSpeechEnabled() { return true },
+      setNotificationAppSpeechEnabled() { return true },
+      setBackgroundAnnouncementsEnabled() { return true },
+      setBackgroundAnnouncementProviderEnabled() { return true },
+      stopBackgroundAnnouncementsNow() { return true },
       acknowledgeNotification(notificationId) {
         const index = pending.findIndex(item => item.notificationId === notificationId)
         if (index < 0) return false
