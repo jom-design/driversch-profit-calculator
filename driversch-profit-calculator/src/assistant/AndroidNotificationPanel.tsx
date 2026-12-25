@@ -196,7 +196,7 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
         <div><dt>{t('تحديثات عروض محفوظة', locale)}</dt><dd>{status.captureCounters.updated ?? 0}</dd></div>
         <div><dt>{t('تطبيقات غير معروفة للخدمة', locale)}</dt><dd>{status.captureCounters.unsupportedPackage ?? 0}</dd></div>
         <div><dt>{t('تطبيقات غير مفعّلة', locale)}</dt><dd>{status.captureCounters.providerDisabled ?? 0}</dd></div>
-        <div><dt>{t('إشعارات لم تطابق كلمات العروض', locale)}</dt><dd>{status.captureCounters.notRelevant ?? 0}</dd></div>
+        <div><dt>{t('إشعارات لم تطابق شروط العرض', locale)}</dt><dd>{status.captureCounters.notRelevant ?? 0}</dd></div>
         <div><dt>{t('فشل تحليل العرض', locale)}</dt><dd>{status.captureCounters.parserFailure ?? 0}</dd></div>
         <div><dt>{t('فشل الحفظ أو المعالجة', locale)}</dt><dd>{counterValue(status.captureCounters, 'persistenceFailure') + counterValue(status.captureCounters, 'processingException')}</dd></div>
         <div><dt>{t('نجاح الاختبار الاصطناعي', locale)}</dt><dd>{status.captureCounters.syntheticTestPassed ?? 0}</dd></div>
