@@ -5,6 +5,17 @@ export type AppLocale = 'ar' | 'en'
  * notes are intentionally not translated: they are user/source content, not interface copy.
  */
 export const AR_TO_EN = {
+  "فلتر العروض قبل ما تراجعها": "Filter offers before reviewing",
+  "الفلتر لا يقبل أو يرفض الرحلة؛ هو ترتيب وتقييم إرشادي فقط.": "The filter never accepts or rejects a trip; it only sorts and evaluates offers as guidance.",
+  "مطابق للشروط": "Matches your filters",
+  "أقل أجرة (جنيه)": "Minimum fare (EGP)",
+  "أقصى مسافة وصول (كم)": "Maximum pickup distance (km)",
+  "أقل صافي ربح (جنيه)": "Minimum net profit (EGP)",
+  "بدون حد": "No limit",
+  "لو بيانات الشرط غير موجودة، سيظهر العرض كبيانات غير كافية بدل تخمينها. صافي الربح لا يظهر إلا إذا اكتملت إعداداتك وبيانات العرض.": "If filter data is missing, the offer is marked as insufficient rather than guessed. Net profit is shown only when your settings and offer data are complete.",
+  "خارج شروط الفلتر": "Outside your filters",
+  "بيانات غير كافية للفلتر": "Insufficient filter data",
+
   "تقدير مبدئي من محرك الربحية": "Preliminary estimate from the profit engine",
   "صافي الربح التقديري": "Estimated net profit",
   "الربح بالساعة": "Hourly profit",
