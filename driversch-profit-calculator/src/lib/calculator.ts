@@ -42,7 +42,7 @@ export function isSafeTripInput(input: TripInput, settings: Settings): boolean {
 /** A calculation may be reviewable, but only complete, finite offers can be saved as trips. */
 export function isSavableTripInput(input: TripInput, settings: Settings): boolean {
   if (!isSafeTripInput(input, settings) || input.totalMinutes <= 0 || input.fareMode === 'unknown') return false
-  if (input.fareMode === 'gross' && input.commissionRate >= 100) return false
+  if (input.fareMode === 'gross' && (input.commissionRate <= 0 || input.commissionRate >= 100)) return false
   const result = calculateTrip(input, settings)
   return result.decisionReason !== INVALID_REASON &&
     [result.totalKm, result.fuelCost, result.maintenanceCost, result.totalCost, result.netFare,
@@ -50,16 +50,19 @@ export function isSavableTripInput(input: TripInput, settings: Settings): boolea
       .every(value => Number.isFinite(value))
 }
 
-function invalidCalculation(): Calculation {
+function invalidCalculation(reason = INVALID_REASON): Calculation {
   return {
     totalKm: 0, fuelCost: 0, maintenanceCost: 0, totalCost: 0, netFare: 0,
     netProfit: 0, hourlyProfit: 0, requiredFare: 0, fareGap: 0,
-    decision: 'review', decisionReason: INVALID_REASON
+    decision: 'review', decisionReason: reason
   }
 }
 
 export function calculateTrip(input: TripInput, settings: Settings): Calculation {
   if (!isSafeTripInput(input, settings)) return invalidCalculation()
+  if (input.fareMode === 'gross' && input.commissionRate <= 0) {
+    return invalidCalculation('نسبة العمولة غير محددة؛ أدخل العمولة الفعلية قبل حساب صافي الربح.')
+  }
 
   const totalKm = Math.max(0, input.pickupKm) + Math.max(0, input.passengerKm) + Math.max(0, input.returnKm)
   const fuelCost = money(totalKm * settings.consumptionPer100 * settings.fuelPrice / 100)
