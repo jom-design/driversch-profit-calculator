@@ -56,6 +56,7 @@ object TripOfferParser {
             "uber" -> "(?:fare|trip price|الأجرة|الاجرة|قيمة الرحلة|سعر الرحلة|المبلغ المستحق)"
             "indrive" -> "(?:القبول\\s*مقابل|قبول\\s*مقابل|your offer|offer|العرض|السعر المقترح|الأجرة|الاجرة)"
             "didi" -> "(?:fare|trip fare|الأجرة|الاجرة|أجرة|قيمة الرحلة|سعر الرحلة|المبلغ)"
+            "careem" -> "(?:fare|trip fare|captain fare|الأجرة|الاجرة|أجرة|قيمة الرحلة|سعر الرحلة|المبلغ المستحق)"
             else -> "(?!)"
         }
         val fare = extract(source, Regex("$fareLabel\\s*[:：]?\\s*(?:EGP\\s*)?($NUMBER)\\s*(?:EGP|جنيه|ج\\.م)?", RegexOption.IGNORE_CASE))
