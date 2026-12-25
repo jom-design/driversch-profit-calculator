@@ -1,7 +1,7 @@
 import type { Settings } from '../types.ts'
 import { DEFAULT_SETTINGS } from '../types.ts'
 
-const COMMISSION_APPS = ['Uber', 'DiDi', 'inDrive', 'أخرى'] as const
+const COMMISSION_APPS = ['Uber', 'Careem', 'DiDi', 'inDrive', 'أخرى'] as const
 
 function sanitizeNonNegative(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback
