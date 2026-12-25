@@ -50,6 +50,30 @@ object TripOfferParser {
     private const val NUMBER = "[0-9٠-٩۰-۹]+(?:[٬,][0-9٠-٩۰-۹]{3})*(?:[٫.,][0-9٠-٩۰-۹]{1,2})?"
     private val empty = ExtractedRideField(null, 0.0, null, "missing")
 
+    /**
+     * A package match or a generic word such as "earning", "fare" or "request" is not enough.
+     * Accept only explicit trip-request intent, or a provider-labelled fare amount. This keeps
+     * account/earnings/promotional notifications out while retaining genuinely incomplete offers.
+     */
+    fun isOfferCandidate(provider: RideProvider, title: String, text: String): Boolean {
+        val source = normalizeDigits("${title}\n${text}")
+        val intent = Regex(
+            "(?:ride|trip|journey)\\s+(?:request|offer|available|incoming)|new\\s+(?:ride|trip)|request\\s+(?:received|for\\s+you)|" +
+                "طلب\\s+(?:رحلة|مشوار)|عرض\\s+(?:رحلة|مشوار)|رحلة\\s+(?:جديدة|متاحة)|مشوار\\s+(?:جديد|متاح)",
+            RegexOption.IGNORE_CASE,
+        ).containsMatchIn(source)
+        if (intent) return true
+        val fareLabel = when (provider.id) {
+            "uber" -> "(?:fare|trip price|الأجرة|الاجرة|قيمة الرحلة|سعر الرحلة|المبلغ المستحق)"
+            "indrive" -> "(?:القبول\\s*مقابل|قبول\\s*مقابل|your offer|offer|العرض|السعر المقترح|الأجرة|الاجرة)"
+            "didi" -> "(?:fare|trip fare|الأجرة|الاجرة|أجرة|قيمة الرحلة|سعر الرحلة|المبلغ)"
+            "careem" -> "(?:fare|trip fare|captain fare|الأجرة|الاجرة|أجرة|قيمة الرحلة|سعر الرحلة|المبلغ المستحق)"
+            else -> return false
+        }
+        return Regex("$fareLabel\\s*[:：]?\\s*(?:EGP\\s*)?$NUMBER\\s*(?:EGP|جنيه|ج\\.م)?", RegexOption.IGNORE_CASE)
+            .containsMatchIn(source)
+    }
+
     fun parse(provider: RideProvider, title: String, text: String): NormalizedRideOffer {
         val source = normalizeDigits("${provider.label}\n$title\n$text")
         val fareLabel = when (provider.id) {
