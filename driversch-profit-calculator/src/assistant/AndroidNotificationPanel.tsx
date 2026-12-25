@@ -202,8 +202,8 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
         <div><dt>{t('نجاح الاختبار الاصطناعي', locale)}</dt><dd>{status.captureCounters.syntheticTestPassed ?? 0}</dd></div>
         <div><dt>{t('فشل الاختبار الاصطناعي', locale)}</dt><dd>{status.captureCounters.syntheticTestFailed ?? 0}</dd></div>
       </dl>
-      <p>{t('آخر حدث مستلم', locale)}: {counterValue(status.captureCounters, 'lastEventAtMillis') > 0 ? new Date(counterValue(status.captureCounters, 'lastEventAtMillis')).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : t('لا يوجد', locale)}</p>
-      <p>{t('آخر خطأ تقني', locale)}: {String(status.captureCounters.lastErrorCode || t('لا يوجد', locale))} {counterValue(status.captureCounters, 'lastErrorAtMillis') > 0 ? '· ' + new Date(counterValue(status.captureCounters, 'lastErrorAtMillis')).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : ''}</p>
+      <p>{t('آخر حدث مستلم', locale)}: {Boolean(counterValue(status.captureCounters, 'lastEventAtMillis')) ? new Date(counterValue(status.captureCounters, 'lastEventAtMillis')).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : t('لا يوجد', locale)}</p>
+      <p>{t('آخر خطأ تقني', locale)}: {String(status.captureCounters.lastErrorCode || t('لا يوجد', locale))} {Boolean(counterValue(status.captureCounters, 'lastErrorAtMillis')) ? '· ' + new Date(counterValue(status.captureCounters, 'lastErrorAtMillis')).toLocaleString(locale==='ar'?'ar-EG':'en-EG') : ''}</p>
       <button type="button" className="subtle-btn" onClick={() => {
         try {
           const result = JSON.parse(bridge.runSyntheticUberParserTest()) as {passed:boolean;syntheticOnly?:boolean;stage?:string}
