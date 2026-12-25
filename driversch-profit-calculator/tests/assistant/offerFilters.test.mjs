@@ -15,7 +15,7 @@ function item({ fare = 150, pickup = 3, net = 75 } = {}) {
         durationMinutes: { value: 40, confidence: 1, evidence: [], status: 'candidate' },
         currency: { value: 'EGP', confidence: 1, evidence: [], status: 'candidate' }
       },
-      nativeAnalysis: net === undefined ? undefined : {
+      nativeAnalysis: net === null ? undefined : {
         recommendation: 'accept', netProfit: net, hourlyProfit: 90, totalCost: 75,
         requiredFare: 120, partialCost: null, missingFields: [], reason: 'test',
         payloadVerified: true, userDefaults: []
@@ -50,7 +50,7 @@ test('never guesses missing fare, pickup distance, or net profit', () => {
   assert.equal(classifyOfferAgainstFilters(item({ pickup: null }), {
     minimumFare: null, maximumPickupKm: 5, minimumNetProfit: null
   }), 'incomplete')
-  assert.equal(classifyOfferAgainstFilters(item({ net: undefined }), {
+  assert.equal(classifyOfferAgainstFilters(item({ net: null }), {
     minimumFare: null, maximumPickupKm: null, minimumNetProfit: 50
   }), 'incomplete')
 })
