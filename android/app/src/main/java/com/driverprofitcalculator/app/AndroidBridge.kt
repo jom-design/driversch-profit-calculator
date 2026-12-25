@@ -14,7 +14,6 @@ import com.driverprofitcalculator.app.capture.NotificationSpeechPreferences
 import com.driverprofitcalculator.app.capture.ProviderPreferences
 import com.driverprofitcalculator.app.capture.ProviderRegistry
 import com.driverprofitcalculator.app.capture.TripAnalysisPreferences
-import com.driverprofitcalculator.app.capture.TripOfferParser
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -93,7 +92,10 @@ class AndroidBridge(private val activity: MainActivity, private val voice: Nativ
             val processor = com.driverprofitcalculator.app.capture.NotificationEventProcessor(
                 store = fakeStore,
                 isProviderEnabled = { it == "uber" },
-                counters = diagnostics,
+                // Keep synthetic activity out of real received/stored/duplicate counters.
+                counters = object : com.driverprofitcalculator.app.capture.CaptureCounters {
+                    override fun increment(name: String) = Unit
+                },
             )
             val synthetic = com.driverprofitcalculator.app.capture.RawNotificationEvent(
                 kind = com.driverprofitcalculator.app.capture.CaptureEventKind.POSTED,
