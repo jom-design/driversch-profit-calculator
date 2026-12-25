@@ -63,6 +63,14 @@ class NotificationCaptureService : NotificationListenerService() {
         listenerConnectedInProcess = false
         ProviderPreferences.setServiceConnected(this, false)
         super.onListenerDisconnected()
+        // Rebind after transient system disconnects; this does not bypass the user's authorization.
+        try {
+            NotificationListenerService.requestRebind(
+                android.content.ComponentName(this, NotificationCaptureService::class.java),
+            )
+        } catch (_: Exception) {
+            diagnostics.recordError("rebind_failed")
+        }
     }
 
     override fun onDestroy() {
@@ -89,12 +97,17 @@ class NotificationCaptureService : NotificationListenerService() {
      * Journaling, parsing, analysis and encrypted storage never run on the callback thread.
      */
     private fun handle(sbn: StatusBarNotification, kind: CaptureEventKind, reason: Int?) {
+        if (kind == CaptureEventKind.POSTED) diagnostics.recordListenerEvent(sbn.packageName, sbn.postTime)
         val event: RawNotificationEvent
         try {
-            event = toRawEvent(sbn, kind, reason) ?: return
+            event = toRawEvent(sbn, kind, reason) ?: run {
+                diagnostics.increment(CaptureCounterNames.EMPTY_PAYLOAD)
+                return
+            }
         } catch (_: Exception) {
-            // Only the aggregate counter is recorded; exception messages may contain content.
+            // Only a stable error code is recorded; exception messages may contain private content.
             diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+            diagnostics.recordError("event_copy_failed")
             return
         }
         submit { accept(event) }
@@ -104,7 +117,7 @@ class NotificationCaptureService : NotificationListenerService() {
     private fun accept(event: RawNotificationEvent) {
         if (journal.append(event) == null) {
             // Not journaled: it is still processed now, but a process death before that would lose it.
-            // The JOURNAL_WRITE_FAILED counter makes that risk visible.
+            diagnostics.recordError("journal_write_failed")
             processSafely(event)
         }
         drain()
@@ -118,6 +131,7 @@ class NotificationCaptureService : NotificationListenerService() {
             } catch (_: Exception) {
                 // Counted without the message: exception text may contain notification content.
                 diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+                diagnostics.recordError("journal_drain_failed")
                 null
             }
         }
@@ -167,6 +181,7 @@ class NotificationCaptureService : NotificationListenerService() {
             processAndAnnounce(event)
         } catch (_: Exception) {
             diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+            diagnostics.recordError("process_failed")
         }
     }
 
@@ -175,6 +190,7 @@ class NotificationCaptureService : NotificationListenerService() {
             worker.execute(task)
         } catch (_: RejectedExecutionException) {
             diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+            diagnostics.recordError("worker_rejected")
         }
     }
 
