@@ -15,12 +15,12 @@ const SETTING_KEYS = ['fuelPrice', 'consumptionPer100', 'maintenancePerKm', 'min
 const OPTIONAL_SETTING_KEYS = ['defaultReturnKm', 'defaultExtraExpenses'] as const
 // Every platform keeps its own commission. A backup from before Uber had a field simply has no 'Uber' key,
 // and the defaults supply 0 for it. Nothing is copied from 'أخرى' into 'Uber'.
-const COMMISSION_KEYS = ['Uber', 'inDrive', 'DiDi', 'أخرى'] as const
+const COMMISSION_KEYS = ['Uber', 'Careem', 'inDrive', 'DiDi', 'أخرى'] as const
 // Inputs the driver types. They can never be negative.
 const TRIP_INPUT_KEYS = ['fare', 'commissionRate', 'pickupKm', 'passengerKm', 'returnKm', 'totalMinutes', 'extraExpenses'] as const
 // Results can be negative (a losing trip, or a fare below the required fare).
 const TRIP_RESULT_KEYS = ['totalKm', 'fuelCost', 'maintenanceCost', 'totalCost', 'netFare', 'netProfit', 'hourlyProfit', 'requiredFare', 'fareGap'] as const
-const APPS: AppName[] = ['Uber', 'DiDi', 'inDrive', 'أخرى']
+const APPS: AppName[] = ['Uber', 'Careem', 'DiDi', 'inDrive', 'أخرى']
 const FARE_MODES: FareMode[] = ['net', 'gross', 'unknown']
 const DECISIONS: Decision[] = ['accept', 'review', 'reject']
 
