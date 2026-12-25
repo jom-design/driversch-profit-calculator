@@ -86,9 +86,24 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
       [provider]: { ...current[provider], [key]: { ...current[provider][key], ...patch } }
     }))
   }
-  const classifyOffer = (item: InboxItem) => {
-    if (item.draft.provider === 'unknown') return 'incomplete'
-    return evaluateProviderFilters(item, filterSettings[item.draft.provider as FilterProvider]).status
+  const filterDecisionFor = (item: InboxItem) => {
+    if (item.draft.provider === 'unknown') return { status: 'incomplete' as const, reasons: ['مصدر التطبيق غير محدد'], checked: [] }
+    return evaluateProviderFilters(item, filterSettings[item.draft.provider as FilterProvider])
+  }
+  const classifyOffer = (item: InboxItem) => filterDecisionFor(item).status
+  const filterReasonLabels: Record<string, string> = {
+    minimumFare: 'الأجرة الدنيا', minimumNetProfit: 'صافي الربح الأدنى',
+    minimumHourlyProfit: 'الربح بالساعة الأدنى', minimumReturnPerKm: 'العائد لكل كم',
+    maximumPickupKm: 'مسافة الوصول القصوى', maximumTripKm: 'مسافة الرحلة القصوى',
+    maximumDurationMinutes: 'مدة الرحلة القصوى'
+  }
+  const filterReasonText = (item: InboxItem) => {
+    const decision = filterDecisionFor(item)
+    if (decision.reasons.length === 0) return 'لا توجد شروط مفعلة لهذا التطبيق'
+    return decision.reasons.slice(0, 2).map(reason => {
+      const [key, ...detail] = reason.split(':')
+      return `${filterReasonLabels[key] ?? key}: ${detail.join(':').trim()}`
+    }).join(' — ')
   }
   const matchingOffers = active.filter(item => classifyOffer(item) === 'match')
   const addOffer = () => {
@@ -237,6 +252,7 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
             <span className="inbox-row-top"><strong>{t(providerLabels[item.draft.provider] as TranslationKey, locale)}</strong><span className={`inbox-status status-${item.status}`}>{t(statusLabels[item.status] as TranslationKey, locale)}</span></span>
             <span>{formatValue('fare', item.draft.fields.fare.value, locale)} · {formatValue('distanceKm', item.draft.fields.distanceKm.value, locale)}</span>
             <small className={`offer-filter-result filter-${classifyOffer(item)}`}>{t(classifyOffer(item) === 'match' ? 'مطابق للشروط' : classifyOffer(item) === 'below' ? 'خارج شروط الفلتر' : 'بيانات غير كافية للفلتر', locale)}</small>
+            <small className="offer-filter-reason">{filterReasonText(item)}</small>
             <small>{new Date(item.createdAt).toLocaleString(locale==='ar'?'ar-EG':'en-EG')}</small>
           </button>)}
       </div>
