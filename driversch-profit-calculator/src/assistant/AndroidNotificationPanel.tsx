@@ -19,6 +19,7 @@ interface NativeBridge {
   setBackgroundAnnouncementsEnabled: (enabled: boolean) => boolean
   getBackgroundAnnouncementProvidersJson: () => string
   setBackgroundAnnouncementProviderEnabled: (id: string, enabled: boolean) => boolean
+  stopBackgroundAnnouncementsNow: () => boolean
   getNotificationSpeechAppsJson: () => string
   setNotificationSpeechEnabled: (enabled: boolean) => boolean
   setNotificationAppSpeechEnabled: (packageName: string, enabled: boolean) => boolean
@@ -226,6 +227,7 @@ export default function AndroidNotificationPanel({ onImport, locale }: Props) {
             refresh()
           }} />
       </label>
+      <button type="button" className="subtle-btn" onClick={() => bridge.stopBackgroundAnnouncementsNow()}>{t("إيقاف القراءة الحالية", locale)}</button>
       <div className="android-speech-app-list">
         <strong>{t("إعداد مستقل لكل تطبيق نقل", locale)}</strong>
         {announcementProviders.map(provider => <label key={provider.id} className="android-provider">
