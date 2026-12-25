@@ -399,6 +399,7 @@ export const AR_TO_EN = {
   "الرحلة تحقق حد صافي الربح وهدف الساعة. القرار النهائي بيدك داخل تطبيق السائق.": "The trip meets your net profit minimum and hourly target. The final decision is yours in the driver app.",
   "تم تجاهل إشعارات مكررة ولم تُعالج مرتين": "Duplicate notifications were ignored and not processed twice",
   "قراءة عروض الرحلات بالعربية": "Read ride offers aloud in Arabic",
+  "إيقاف القراءة الحالية": "Stop current speech",
   "يقرأ الحقول المستخرجة فقط، وليس نص الرسائل الشخصية. الإعداد العام مغلق افتراضيًا.": "Reads extracted offer fields only, not personal message text. The master switch is off by default.",
   "إعداد مستقل لكل تطبيق نقل": "Separate setting for each ride-hailing app",
   "نطق عروض الرحلات في الخلفية": "Speak ride offers in the background",
