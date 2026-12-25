@@ -119,6 +119,7 @@ export const AR_TO_EN = {
   "تطبيقات غير معروفة للخدمة": "Apps not recognized by the service",
   "تطبيقات غير مفعّلة": "Apps not enabled",
   "إشعارات لم تطابق كلمات العروض": "Notifications that did not match offer keywords",
+  "إشعارات لم تطابق شروط العرض": "Notifications that did not match ride-offer criteria",
   "فشل تحليل العرض": "Offer parsing failures",
   "فشل الحفظ أو المعالجة": "Storage or processing failures",
   "تحديث الحالة": "Refresh status",
