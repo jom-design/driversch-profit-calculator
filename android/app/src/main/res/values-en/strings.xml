@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Driver Profit Calculator</string>
     <string name="notification_listener_label">Read ride offer notifications with driver permission</string>
+    <string name="uber_card_accessibility_label">Read Uber offer card for analysis only</string>
+    <string name="uber_card_accessibility_description">Reads the visible text of Uber Driver offer cards so this app can analyze them. It never taps, accepts, or rejects a trip.</string>
 </resources>

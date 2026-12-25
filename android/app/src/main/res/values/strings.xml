@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">حاسبة عدالة المشاوير</string>
     <string name="notification_listener_label">قراءة إشعارات عروض الرحلات بموافقة السائق</string>
+    <string name="uber_card_accessibility_label">قراءة بطاقة عروض Uber للتحليل فقط</string>
+    <string name="uber_card_accessibility_description">يقرأ نص بطاقة العرض الظاهرة في تطبيق Uber Driver لتحليلها داخل التطبيق. لا ينقر ولا يقبل ولا يرفض أي رحلة.</string>
 </resources>

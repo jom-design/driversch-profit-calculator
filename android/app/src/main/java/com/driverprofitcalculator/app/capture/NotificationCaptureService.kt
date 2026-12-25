@@ -1,6 +1,7 @@
 package com.driverprofitcalculator.app.capture
 
 import android.app.Notification
+import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.util.concurrent.ExecutorService
@@ -24,6 +25,44 @@ class NotificationCaptureService : NotificationListenerService() {
             Thread(task, "notification-capture").apply { isDaemon = true }
         }
 
+        private val runtimeLock = Any()
+        @Volatile private var runtime: CaptureRuntime? = null
+
+        /** One journal and processor per process, shared by notification and accessibility capture. */
+        internal fun runtimeFor(context: Context): CaptureRuntime = synchronized(runtimeLock) {
+            runtime ?: CaptureRuntime(context.applicationContext).also { runtime = it }
+        }
+
+        /**
+         * Accessibility-derived offers join the same journal, deduplication and processing as
+         * notifications. Everything runs on the single capture worker, so writes stay ordered.
+         */
+        fun submitAccessibilityEvent(context: Context, event: RawNotificationEvent) {
+            val rt = runtimeFor(context)
+            try {
+                worker.execute {
+                    try {
+                        if (rt.journal.append(event) == null) rt.diagnostics.recordError("journal_write_failed")
+                        drainJournal(rt.journal) { pending ->
+                            try {
+                                rt.processor.process(pending)
+                            } catch (_: Exception) {
+                                rt.diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+                                rt.diagnostics.recordError("accessibility_process_failed")
+                                null
+                            }
+                        }
+                    } catch (_: Exception) {
+                        rt.diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+                        rt.diagnostics.recordError("accessibility_drain_failed")
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                rt.diagnostics.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+                rt.diagnostics.recordError("worker_rejected")
+            }
+        }
+
         /**
          * True only while this process has an active listener connection. It is process-scoped on
          * purpose: a persisted flag can still say "connected" after the process has been killed.
@@ -33,19 +72,12 @@ class NotificationCaptureService : NotificationListenerService() {
             private set
     }
 
-    private val diagnostics by lazy { CaptureDiagnostics(this) }
-    private val store by lazy { EncryptedNotificationStore(this) }
-    private val journal by lazy { EventJournal(store, diagnostics) }
+    private val diagnostics: CaptureDiagnostics get() = runtimeFor(this).diagnostics
+    private val store: EncryptedNotificationStore get() = runtimeFor(this).store
+    private val journal: EventJournal get() = runtimeFor(this).journal
     private var announcer: BackgroundOfferAnnouncer? = null
     private var notificationAnnouncer: NotificationAnnouncer? = null
-    private val processor by lazy {
-        NotificationEventProcessor(
-            store = store,
-            isProviderEnabled = { id -> ProviderPreferences.enabled(this, id) },
-            counters = diagnostics,
-            analysisConfig = { TripAnalysisPreferences(this).load() },
-        )
-    }
+    private val processor: NotificationEventProcessor get() = runtimeFor(this).processor
 
     override fun onListenerConnected() {
         super.onListenerConnected()
@@ -217,4 +249,17 @@ class NotificationCaptureService : NotificationListenerService() {
             removeReason = reason,
         )
     }
+}
+
+/** Process-wide capture objects. Built from the application context so every entry point shares them. */
+internal class CaptureRuntime(context: Context) {
+    val diagnostics = CaptureDiagnostics(context)
+    val store = EncryptedNotificationStore(context)
+    val journal = EventJournal(store, diagnostics)
+    val processor = NotificationEventProcessor(
+        store = store,
+        isProviderEnabled = { id -> ProviderPreferences.enabled(context, id) },
+        counters = diagnostics,
+        analysisConfig = { TripAnalysisPreferences(context).load() },
+    )
 }
