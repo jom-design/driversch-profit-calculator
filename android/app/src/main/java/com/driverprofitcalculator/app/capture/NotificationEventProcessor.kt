@@ -149,7 +149,11 @@ class NotificationEventProcessor(
             counters.increment(CaptureCounterNames.EMPTY_PAYLOAD)
             return CaptureOutcome.EmptyPayload
         }
-        if (!ProviderRegistry.relevant(provider, title, text)) {
+        if (!ProviderRegistry.relevant(provider, title, text) ||
+            !TripOfferParser.isOfferCandidate(provider, title, text)
+        ) {
+            // A known driver-app package can post account, earnings and promotional notifications.
+            // Only explicit trip intent or a provider-labelled fare amount may enter the offer queue.
             counters.increment(CaptureCounterNames.NOT_RELEVANT)
             return CaptureOutcome.NotRelevant
         }
