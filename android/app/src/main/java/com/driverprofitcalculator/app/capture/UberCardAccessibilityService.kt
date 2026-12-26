@@ -96,7 +96,7 @@ class UberCardAccessibilityService : AccessibilityService() {
             RawNotificationEvent(
                 kind = CaptureEventKind.POSTED,
                 packageName = UBER_PACKAGE,
-                key = CARD_KEY,
+                key = cardKeyFor(decision.text),
                 title = "",
                 text = decision.text,
                 postedAtMillis = now,
@@ -131,7 +131,17 @@ class UberCardAccessibilityService : AccessibilityService() {
 
     companion object {
         const val UBER_PACKAGE = "com.ubercab.driver"
-        private const val CARD_KEY = "accessibility:uber:card"
+        private const val CARD_KEY_PREFIX = "accessibility:uber:card:"
+
+        /**
+         * One store id per distinct card. The store keys pending offers and acknowledgements by id, so a
+         * shared constant key would let a newer card replace an older one the app has not imported yet.
+         * An identical card keeps the same key, so re-delivery is still detected as a duplicate.
+         */
+        internal fun cardKeyFor(text: String): String {
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            return CARD_KEY_PREFIX + digest.joinToString("") { "%02x".format(it) }.take(32)
+        }
 
         /** Process-scoped state for the settings screen. Set only by the service lifecycle. */
         @Volatile var connectedInProcess: Boolean = false
