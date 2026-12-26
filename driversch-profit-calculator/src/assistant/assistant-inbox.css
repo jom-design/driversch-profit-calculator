@@ -65,3 +65,9 @@
 @media(min-width:900px){.offer-filter-fields{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 .offer-filter-reason{display:block;color:var(--muted,#68778c);font-size:.72rem;line-height:1.55;overflow-wrap:anywhere}
+
+/* Weekly offer summary: scrolls inside its own box so the page never overflows a phone width. */
+.offer-summary-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.offer-summary-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.85rem; }
+.offer-summary-table th, .offer-summary-table td { padding: 6px 8px; text-align: center; border-bottom: 1px solid rgba(0,0,0,0.08); }
+.offer-summary-table tbody th { text-align: start; white-space: nowrap; }
