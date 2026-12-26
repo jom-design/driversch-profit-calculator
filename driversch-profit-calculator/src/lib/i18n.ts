@@ -5,6 +5,18 @@ export type AppLocale = 'ar' | 'en'
  * notes are intentionally not translated: they are user/source content, not interface copy.
  */
 export const AR_TO_EN = {
+  "ملخص العروض للأسبوع الأخير": "Offer summary for the last week",
+  "الملخص يعد العروض المحفوظة فقط، ولا يشمل الرحلات المكتملة لأن التطبيق لا يسجلها.": "The summary counts saved offers only. It does not include completed trips, because the app does not record them.",
+  "لا توجد عروض محفوظة في الأسبوع الأخير.": "No saved offers in the last week.",
+  "المصدر": "Source",
+  "ملتقطة": "Captured",
+  "محللة": "Analyzed",
+  "مطابقة": "Matched",
+  "خارج الشروط": "Outside rules",
+  "أكدها السائق": "Confirmed by driver",
+  "رفضها السائق": "Rejected by driver",
+  "مصدر غير محدد": "Unknown source",
+
   "التشخيص: الخدمة غير مفعّلة في إعدادات Android.": "Diagnosis: the service is not enabled in Android settings.",
   "التشخيص: الخدمة مفعّلة لكنها غير متصلة بالتطبيق. أعد فتح التطبيق.": "Diagnosis: the service is enabled but not connected to the app. Reopen the app.",
   "التشخيص: الخدمة مفعّلة لكنك لم توافق على القراءة بعد.": "Diagnosis: the service is enabled but you have not agreed to reading yet.",

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, Archive, Check, ChevronDown, CircleHelp, ClipboardPaste, ShieldAlert, Trash2, X } from 'lucide-react'
 import { createInboxItem, markInboxParsed, requestInboxReview, updateInboxDraft, confirmInboxItem, rejectInboxItem, hasRequiredReviewData, deleteInboxItem, setInboxFieldReviewed } from './inbox'
 import { parseRideOffer } from './parser'
+import { summarizeOffers, type OfferStatsKey } from './offerStats'
 import { defaultAllProviderFilterSettings, evaluateProviderFilters, FILTER_PROVIDERS, loadAllProviderFilterSettings, saveAllProviderFilterSettings, type FilterProvider } from './offerFilterSettings'
 import type { InboxItem, NativeProfitabilityPreview, RideOfferDraft, RideProvider } from './types'
 import { analysisTone, missingFieldLabels, RECOMMENDATION_LABELS, userDefaultLabels } from './nativeAnalysis.ts'
@@ -92,6 +93,19 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
     return evaluateProviderFilters(item, filterSettings[item.draft.provider as FilterProvider])
   }
   const classifyOffer = (item: InboxItem) => filterDecisionFor(item).status
+  const weeklySummary = useMemo(() => {
+    const toIso = new Date().toISOString()
+    const fromIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    return summarizeOffers(items, filterSettings, { fromIso, toIso })
+  }, [items, filterSettings])
+  const summaryProviders: OfferStatsKey[] = ['uber', 'careem', 'didi', 'indrive', 'unknown']
+  const summaryLabel = (key: OfferStatsKey) => {
+    if (key === 'unknown') return t('مصدر غير محدد', locale)
+    if (key === 'uber') return 'Uber Driver'
+    if (key === 'careem') return 'Careem Captain'
+    if (key === 'didi') return 'DiDi Driver'
+    return 'inDrive'
+  }
   const filterReasonLabels: Record<string, string> = {
     minimumFare: 'الأجرة الدنيا', minimumNetProfit: 'صافي الربح الأدنى',
     minimumHourlyProfit: 'الربح بالساعة الأدنى', minimumReturnPerKm: 'العائد لكل كم',
@@ -195,6 +209,22 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
 
     <AndroidNotificationPanel onImport={importNativeNotifications} locale={locale} />
     <UberCardAccessPanel locale={locale} />
+
+    <section className="offer-summary" aria-label={t('ملخص العروض للأسبوع الأخير', locale)}>
+      <div className="offer-filter-head">
+        <div><strong>{t('ملخص العروض للأسبوع الأخير', locale)}</strong><small>{t('الملخص يعد العروض المحفوظة فقط، ولا يشمل الرحلات المكتملة لأن التطبيق لا يسجلها.', locale)}</small></div>
+        <span className="offer-filter-count">{weeklySummary.total} {t('عرض', locale)}</span>
+      </div>
+      {weeklySummary.total === 0 ? <p className="offer-filter-note">{t('لا توجد عروض محفوظة في الأسبوع الأخير.', locale)}</p> : (
+        <table className="offer-summary-table">
+          <thead><tr><th>{t('المصدر', locale)}</th><th>{t('ملتقطة', locale)}</th><th>{t('محللة', locale)}</th><th>{t('مطابقة', locale)}</th><th>{t('خارج الشروط', locale)}</th><th>{t('بيانات ناقصة', locale)}</th><th>{t('أكدها السائق', locale)}</th><th>{t('رفضها السائق', locale)}</th></tr></thead>
+          <tbody>{summaryProviders.filter(key => weeklySummary.byProvider[key].captured > 0).map(key => {
+            const row = weeklySummary.byProvider[key]
+            return <tr key={key}><th scope="row">{summaryLabel(key)}</th><td>{row.captured}</td><td>{row.analyzed}</td><td>{row.matched}</td><td>{row.below}</td><td>{row.incomplete}</td><td>{row.confirmed}</td><td>{row.rejected}</td></tr>
+          })}</tbody>
+        </table>
+      )}
+    </section>
 
     <section className="offer-filter" aria-label={t('فلتر عروض الرحلات', locale)}>
       <div className="offer-filter-head">
