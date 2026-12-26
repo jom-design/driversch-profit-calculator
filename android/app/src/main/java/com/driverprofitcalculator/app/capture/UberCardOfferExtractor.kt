@@ -159,6 +159,14 @@ internal object UberCardOfferExtractor {
                 }
             }
         }
+        // Accessibility often splits the amount and its unit into separate text nodes ("80,68" then "ج.م.").
+        // Only when no amount is found on a single line, read the joined text for the fare. The unit is
+        // still required, and a figure followed by "/" stays excluded.
+        if (fares.isEmpty()) {
+            val joined = lines.joinToString(" ") { normalizeDigits(it) }
+            amountAfterUnit.findAll(joined).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; fares += it } }
+            amountBeforeUnit.findAll(joined).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; fares += it } }
+        }
         val tripKmResolved = resolve(tripKm)
         val pickupKmResolved = resolve(pickupKm)
         val tripMinutesResolved = resolve(tripMinutes)
