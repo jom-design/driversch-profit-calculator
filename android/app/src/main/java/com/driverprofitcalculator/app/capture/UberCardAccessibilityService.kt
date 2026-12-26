@@ -75,7 +75,7 @@ class UberCardAccessibilityService : AccessibilityService() {
         UberCaptureDiagnostics.lastTripKmFound = fields.tripKm != null
         UberCaptureDiagnostics.lastPickupKmFound = fields.pickupKm != null
         UberCaptureDiagnostics.lastTripMinutesFound = fields.tripMinutes != null
-        UberCaptureDiagnostics.lastUnlabelledValues = fields.unlabelledKm + fields.unlabelledMinutes
+        UberCaptureDiagnostics.lastUnlabelledValues = fields.rawUnlabelledKm.size + fields.rawUnlabelledMinutes.size
         val missing = fields.missingFields()
         UberCaptureDiagnostics.lastMissingFields = missing.joinToString(",").ifEmpty { "none" }
         UberCaptureDiagnostics.lastIncomplete = !fields.isComplete
