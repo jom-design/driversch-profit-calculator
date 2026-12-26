@@ -11,9 +11,9 @@ class UberCardPipelineTest {
 
     private val uber = ProviderRegistry.forId("uber")!!
 
-    /** Real unlabelled card: the parser gets the fare only, so distance and duration stay missing (incomplete). */
+    /** Real card: the parser gets the verified fare only, so distance and duration stay missing (incomplete). */
     @Test
-    fun realUnlabelledCardReachesTheParserAsIncompleteNotInvented() {
+    fun realCardReachesTheParserAsIncompleteNotInvented() {
         val text = UberCardOfferExtractor.canonicalText(
             UberCardOfferExtractor.extract(listOf("250.36 جنيه", "40.6 كم", "58 دقيقة")),
         )!!
@@ -23,14 +23,17 @@ class UberCardPipelineTest {
         assertNull(offer.distanceKm.value)
         assertNull(offer.durationMinutes.value)
         assertNull(offer.pickupDistanceKm.value)
+        assertNull(offer.pickupMinutes.value)
     }
 
+    /** Parser contract: canonical labels written by the Uber path are read back as the same values. */
     @Test
-    fun labelledCardReachesTheParserWithDistanceAndDuration() {
-        val text = UberCardOfferExtractor.canonicalText(
-            UberCardOfferExtractor.extract(listOf("250.36 جنيه", "Trip 40.6 كم", "Trip 58 دقيقة")),
-        )!!
+    fun parserReadsAllFiveCanonicalLabels() {
+        val text = "Fare: 250.00 EGP\nPickup distance: 1.20 km\nPickup time: 3.00 min\nTrip distance: 40.60 km\nTrip duration: 58.00 min"
         val offer = TripOfferParser.parse(uber, "", text)
+        assertEquals(250.0, offer.fare.value!!, 0.0001)
+        assertEquals(1.2, offer.pickupDistanceKm.value!!, 0.0001)
+        assertEquals(3.0, offer.pickupMinutes.value!!, 0.0001)
         assertEquals(40.6, offer.distanceKm.value!!, 0.0001)
         assertEquals(58.0, offer.durationMinutes.value!!, 0.0001)
     }

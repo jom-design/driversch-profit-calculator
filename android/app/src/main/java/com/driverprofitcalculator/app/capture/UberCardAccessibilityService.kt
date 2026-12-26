@@ -83,6 +83,7 @@ class UberCardAccessibilityService : AccessibilityService() {
             "fares" to fields.rawFares, "tripKm" to fields.rawTripKm, "pickupKm" to fields.rawPickupKm,
             "tripMin" to fields.rawTripMinutes, "pickupMin" to fields.rawPickupMinutes,
             "unlabelledKm" to fields.rawUnlabelledKm, "unlabelledMin" to fields.rawUnlabelledMinutes,
+            "hours" to fields.rawHours,
         ).joinToString(" ") { (name, values) -> "$name=${values.joinToString("|")}" }
         val decision = UberCardPolicy.decide(consented, roots.isNotEmpty(), lines, lastCardText, lastCardAt, now)
         lastReasonCode = decision.reason.code

@@ -7,10 +7,10 @@ import java.io.File
 
 class UberCardPolicyTest {
 
-    private val card = listOf("Accept", "95 EGP", "Trip 3.2 km", "Trip 12 min")
+    private val card = listOf("Accept", "95 EGP", "3.2 km", "12 min")
 
-    /** Same numbers with no labels: the fare is sent, the trip fields stay missing for manual review. */
-    private val unlabelledCard = listOf("Accept", "95 EGP", "3.2 km", "12 min")
+    /** Same card; the distance and minutes have no verified role label, so they stay missing for manual review. */
+    private val unlabelledCard = card
 
     @Test
     fun serviceNotConsentedNeverReadsOrSubmits() {
@@ -24,7 +24,8 @@ class UberCardPolicyTest {
     fun consentedWithCardSubmitsTheCardText() {
         val decision = UberCardPolicy.decide(true, true, card, null, 0L, 10_000L)
         assertEquals(UberCardReason.SUBMITTED, decision.reason)
-        assertEquals("Fare: 95.00 EGP\nTrip distance: 3.20 km\nTrip duration: 12.00 min", decision.text)
+        // No role label is verified for Uber trip values, so only the verified fare is written.
+        assertEquals("Fare: 95.00 EGP", decision.text)
     }
 
     @Test
