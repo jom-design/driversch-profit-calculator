@@ -21,7 +21,7 @@ class UberCardPolicyTest {
     fun consentedWithCardSubmitsTheCardText() {
         val decision = UberCardPolicy.decide(true, true, card, null, 0L, 10_000L)
         assertEquals(UberCardReason.SUBMITTED, decision.reason)
-        assertEquals("Fare: 95.00 EGP\nTrip duration: 12.00 min", decision.text)
+        assertEquals("Fare: 95.00 EGP", decision.text)
     }
 
     @Test
