@@ -1,8 +1,8 @@
 package com.driverprofitcalculator.app.capture
 
 /**
- * Values read from an Uber card. A value is assigned to a field only when a verified label for that
- * field is on the card. Other numbers are kept in raw lists for diagnostics and are never assigned.
+ * Values read from an Uber card. A value is assigned to a field only when a label for that field is
+ * on the card. Other numbers are kept in raw lists for diagnostics and are never assigned.
  *
  * A field with two different values is marked ambiguous and left null.
  */
@@ -23,11 +23,19 @@ internal data class UberCardFields(
     val rawPickupKm: List<Double>,
     val rawTripMinutes: List<Double>,
     val rawPickupMinutes: List<Double>,
-    /** Distance and minute values on lines that have no verified role label. */
+    /** Distance and minute values on lines that have no label. */
     val rawUnlabelledKm: List<Double>,
     val rawUnlabelledMinutes: List<Double>,
     /** Hour values. Hours are never converted to minutes here, so they never become a duration. */
     val rawHours: List<Double>,
+    /** The card says the pickup takes less than one minute, which has no number. Never converted to 0. */
+    val pickupTimeBelowOneMinute: Boolean = false,
+    /** Per-km return as displayed by Uber (not our profit per km). */
+    val displayedReturnPerKm: Double? = null,
+    /** "الدفع النقدي" is shown on the card. */
+    val paymentCash: Boolean = false,
+    /** "صافي رسوم الخدمة" is shown. The card gives no fee amount for it. */
+    val serviceFeeLabelSeen: Boolean = false,
 ) {
     /**
      * Complete means every offer-level value the profit analyzer requires is present and unambiguous:
@@ -45,37 +53,58 @@ internal data class UberCardFields(
         if (fareEgp == null) out += if (fareCandidates > 1) "fare_ambiguous" else "fare"
         if (pickupKm == null) out += if (pickupKmAmbiguous) "pickupDistance_ambiguous" else "pickupDistance"
         if (tripKm == null) out += if (tripKmAmbiguous) "tripDistance_ambiguous" else "tripDistance"
-        if (pickupMinutes == null) out += if (pickupMinutesAmbiguous) "pickupTime_ambiguous" else "pickupTime"
+        if (pickupMinutes == null) {
+            out += when {
+                pickupMinutesAmbiguous -> "pickupTime_ambiguous"
+                pickupTimeBelowOneMinute -> "pickupTime_below_one_minute"
+                else -> "pickupTime"
+            }
+        }
         if (tripMinutes == null) out += if (tripMinutesAmbiguous) "duration_ambiguous" else "duration"
         if (rawHours.isNotEmpty()) out += "hours_not_converted"
         return out
     }
+
+    /** True when the card shows the pickup distance as 0 km. Uber rounds it, so 0 is not proof of no distance. */
+    val pickupKmDisplayedZero: Boolean get() = pickupKm == 0.0
 }
 
 /**
- * Units and labels verified against Pilot 1.0.61 (classes in platforms/uber and the shared
- * distance and fare patterns). A unit proves what a number measures, not which field it fills.
- * Role labels are empty because no Uber label has been verified for pickup or trip values yet.
- * Candidates that are not verified are listed in docs/uber-card-label-evidence.md and are not used.
+ * Labels verified on two real Uber card screenshots (see docs/uber-card-label-evidence.md).
+ * A label assigns a role only to the numbers on the same line.
  */
 internal object UberCardLabels {
-    val fareUnit = Regex("(?:egp|e£|جنيه|ج\\.م)", RegexOption.IGNORE_CASE)
-    val kmUnit = Regex("(?:km(?![a-z])|كلم|كم)", RegexOption.IGNORE_CASE)
-    val minuteUnit = Regex("(?:mins?(?![a-z])|minutes?|دقيقة|دقيقه|دقائق|دق)(?![\\p{L}])", RegexOption.IGNORE_CASE)
-    val hourUnit = Regex("(?:hrs?(?![a-z])|hours?(?![a-z])|ساعات|ساعه|ساعة)(?![\\p{L}])", RegexOption.IGNORE_CASE)
+    /** «على بُعد» (at a distance of): pickup. Holds the pickup minutes and the pickup km on that line. */
+    val pickupRoleLabels: List<Regex> = listOf(Regex("على\\s+بُ?عد"))
 
-    /** Verified role labels. Empty until a label is confirmed on a real card or in a verified layout. */
-    val pickupRoleLabels: List<Regex> = emptyList()
-    val tripRoleLabels: List<Regex> = emptyList()
+    /** «مشوار لمدة» (trip for a duration of): trip. Holds the trip minutes and «لمسافة» trip km on that line. */
+    val tripRoleLabels: List<Regex> = listOf(Regex("مشوار\\s+لمدة"))
+
+    /** «أقل من دقيقة» on a pickup line: the time is below one minute and has no number. */
+    val belowOneMinute = Regex("أقل\\s+من\\s+دقيقة")
+
+    /** «الدفع النقدي» (cash payment). */
+    val cashPayment = Regex("الدفع\\s+النقدي")
+
+    /** «صافي رسوم الخدمة» (net service fee). The card shows the label only. */
+    val serviceFeeLabel = Regex("صافي\\s+رسوم\\s+الخدمة")
 }
 
 internal object UberCardOfferExtractor {
     private const val NUM = "[0-9]+(?:[.,][0-9]+)*"
-    private val amountAfterUnit = Regex("(?:egp|e£|جنيه|ج\\.م)\\s*($NUM)", RegexOption.IGNORE_CASE)
-    private val amountBeforeUnit = Regex("($NUM)\\s*(?:egp|e£|جنيه|ج\\.م)", RegexOption.IGNORE_CASE)
+    // An amount followed by "/" is a per-unit figure (for example "6.14 ج.م./ كم"), not a fare.
+    private val amountAfterUnit = Regex("(?:egp|e£|جنيه|ج\\.م)\\s*($NUM)(?![\\s.]*/)", RegexOption.IGNORE_CASE)
+    private val amountBeforeUnit = Regex("($NUM)\\s*(?:egp|e£|جنيه|ج\\.م)(?![\\s.]*/)", RegexOption.IGNORE_CASE)
+    private val perKmReturn = Regex("($NUM)\\s*(?:جنيه|ج\\.?\\s?م\\.?)\\s*/\\s*كم", RegexOption.IGNORE_CASE)
     private val kmValue = Regex("($NUM)\\s*(?:km(?![a-z])|كلم|كم)", RegexOption.IGNORE_CASE)
-    private val minuteValue = Regex("($NUM)\\s*(?:mins?(?![a-z])|minutes?|دقيقة|دقيقه|دقائق|دق)(?![\\p{L}])", RegexOption.IGNORE_CASE)
-    private val hourValue = Regex("($NUM)\\s*(?:hrs?(?![a-z])|hours?(?![a-z])|ساعات|ساعه|ساعة)(?![\\p{L}])", RegexOption.IGNORE_CASE)
+    private val minuteValue = Regex(
+        "($NUM)\\s*(?:mins?(?![a-z])|minutes?|دقيقة|دقيقه|دقائق|دق|د)(?![\\p{L}])",
+        RegexOption.IGNORE_CASE,
+    )
+    private val hourValue = Regex(
+        "($NUM)\\s*(?:hrs?(?![a-z])|hours?(?![a-z])|ساعات|ساعه|ساعة)(?![\\p{L}])",
+        RegexOption.IGNORE_CASE,
+    )
 
     private enum class Role { PICKUP, TRIP, NONE }
 
@@ -95,11 +124,19 @@ internal object UberCardOfferExtractor {
         val unlabelledKm = ArrayList<Double>()
         val unlabelledMinutes = ArrayList<Double>()
         val rawHours = ArrayList<Double>()
+        val returnPerKm = LinkedHashSet<Double>()
+        var belowOneMinute = false
+        var cash = false
+        var serviceFee = false
         for (raw in lines) {
             val line = normalizeDigits(raw)
             amountAfterUnit.findAll(line).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; fares += it } }
             amountBeforeUnit.findAll(line).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; fares += it } }
+            perKmReturn.findAll(line).forEach { m -> parseNumber(m.groupValues[1])?.let { returnPerKm += it } }
+            if (UberCardLabels.cashPayment.containsMatchIn(line)) cash = true
+            if (UberCardLabels.serviceFeeLabel.containsMatchIn(line)) serviceFee = true
             val role = roleOf(line)
+            if (role == Role.PICKUP && UberCardLabels.belowOneMinute.containsMatchIn(line)) belowOneMinute = true
             kmValue.findAll(line).forEach { m ->
                 val value = parseNumber(m.groupValues[1]) ?: return@forEach
                 when (role) {
@@ -122,21 +159,21 @@ internal object UberCardOfferExtractor {
                 }
             }
         }
-        val trip = resolve(tripKm)
-        val pickup = resolve(pickupKm)
-        val tripTime = resolve(tripMinutes)
-        val pickupTime = resolve(pickupMinutes)
+        val tripKmResolved = resolve(tripKm)
+        val pickupKmResolved = resolve(pickupKm)
+        val tripMinutesResolved = resolve(tripMinutes)
+        val pickupMinutesResolved = resolve(pickupMinutes)
         return UberCardFields(
             fareEgp = if (fares.size == 1) fares.first() else null,
             fareCandidates = fares.size,
-            tripKm = trip.value,
-            tripKmAmbiguous = trip.ambiguous,
-            pickupKm = pickup.value,
-            pickupKmAmbiguous = pickup.ambiguous,
-            tripMinutes = tripTime.value,
-            tripMinutesAmbiguous = tripTime.ambiguous,
-            pickupMinutes = pickupTime.value,
-            pickupMinutesAmbiguous = pickupTime.ambiguous,
+            tripKm = tripKmResolved.value,
+            tripKmAmbiguous = tripKmResolved.ambiguous,
+            pickupKm = pickupKmResolved.value,
+            pickupKmAmbiguous = pickupKmResolved.ambiguous,
+            tripMinutes = tripMinutesResolved.value,
+            tripMinutesAmbiguous = tripMinutesResolved.ambiguous,
+            pickupMinutes = pickupMinutesResolved.value,
+            pickupMinutesAmbiguous = pickupMinutesResolved.ambiguous,
             rawFares = rawFares,
             rawTripKm = tripKm,
             rawPickupKm = pickupKm,
@@ -145,6 +182,10 @@ internal object UberCardOfferExtractor {
             rawUnlabelledKm = unlabelledKm,
             rawUnlabelledMinutes = unlabelledMinutes,
             rawHours = rawHours,
+            pickupTimeBelowOneMinute = belowOneMinute && pickupMinutes.isEmpty(),
+            displayedReturnPerKm = if (returnPerKm.size == 1) returnPerKm.first() else null,
+            paymentCash = cash,
+            serviceFeeLabelSeen = serviceFee,
         )
     }
 

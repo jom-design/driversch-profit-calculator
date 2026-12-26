@@ -1,52 +1,61 @@
 # Uber card label evidence
 
-Status: evidence review for the Uber Accessibility card reader. Nothing in this file is verified on a real device.
+Status: labels verified from two real Uber card screenshots supplied for this work, plus the Pilot APK strings. **Not verified on a phone.** Accessibility text on a real device may differ from the screenshot text, so every label below still needs a device session.
 
 ## Sources
 
 | Source | Identity | Used for |
 |---|---|---|
-| Pilot 1.0.61 APK | `com.evyx.pilot`, SHA-256 `fdbd71b75df92c693a5889acb81ecf8c919e566e5a0ab1c3212a41fb6b7c14ac` (checked against the uploaded file) | Uber parsing classes and string constants |
-| Uber card screenshots | `1000699214.jpg` to `1000699217.jpg` in the upload folder | **Not Uber cards.** They show the Whatauto app home screen, its supported-apps list, and its AI settings page (one of them shows a partly masked API key, which is not recorded here). No Uber card is in the upload. |
-| Device report | Card text read on a phone: `250.36 جنيه`, `40.6 كم`, `58 دقيقة`, on a floating card | Numbers only. The card showed no visible role labels, and no screenshot of it exists in this session. |
+| Two real Uber driver cards (UberX Saver, in the latest request; also the spec's section 5 fixed samples) | Screenshots of the card text | **Verified labels and layouts.** Passenger names and addresses on the cards are not stored or written anywhere in this repository. |
+| Pilot 1.0.61 APK | `com.evyx.pilot`, SHA-256 `fdbd71b75df92c693a5889acb81ecf8c919e566e5a0ab1c3212a41fb6b7c14ac` (checked against the file) | Units (fare, distance, minutes, hours). Role labels are not proven by Pilot. |
+| Device report | Floating card text read on a phone: `250.36 جنيه`, `40.6 كم`, `58 دقيقة` | Numbers only, from an earlier session. Matches sample 1 below. |
+| Uploaded images `1000699214.jpg` to `1000699217.jpg` | **Not Uber.** They show the Whatauto app, which is not Pilot and not Uber evidence. | Not used. |
 
-Method for the Pilot evidence: the APK's `classes*.dex` string tables were parsed directly, and each `const-string` reference was mapped to its class and method. The Hermes bundle `assets/index.android.bundle` holds UI text only. No decompiler was available, so the **role** of each string (what field it fills) is not proven by this method.
+Method for the Pilot evidence: the APK's `classes*.dex` string tables were parsed directly, and each `const-string` reference was mapped to its class and method. The Hermes bundle holds UI text only. No decompiler was available, so the role of a string in Pilot is not proven by this method.
 
-## Pilot Uber reader: what the strings show
+## Labels verified on the two real cards
 
-Class `expo/modules/pilotengine/platforms/uber/UberReader` (static initializer and methods `readCard`, `distanceOf`, `minutesOf`, `serviceIdOf`):
+Each label is read from the same line as the number it belongs to. A number on a line with no label is not assigned to any field.
 
-- Fare: `(ج\.?\s?م\.?|جنيه|EGP|E£|£)`
-- Minutes: `(\d+)\s*(?:دقيقه|دقائق|دق|د|mins?|minutes?|m)(?![\p{L}])`
-- Hours: `(\d+)\s*(?:ساعات|ساعه|ساع|س|hrs?|hours?|h)(?![\p{L}])`, and `(ساعات|ساعه|س)\s*و\s*(?=\d)` in `minutesOf`
-- Service name: `^(uber|اوبر)\s*`
-- Words in the same static list: `away`, `trip`, `رحله`, `مشوار`, `includes`, `service fee`, `رسوم الخدمه`, `لمسافه`, plus product names (`uber-x`, `comfort`, `black`, `green`, ...)
+| Label (Arabic, as shown) | Meaning | Field it fills | Sample 1 | Sample 2 |
+|---|---|---|---|---|
+| `250.36 ج.م.` / `80.39 ج.م.` | Fare | Fare | 250.36 EGP | 80.39 EGP |
+| `على بُعد` ("at a distance of") | Pickup line | Pickup distance and pickup time, on the same line only | `على بُعد 3 د (0.2 كلم)`: 3 min, 0.2 km | `على بُعد أقل من دقيقة واحدة (0 كلم)`: under one minute, 0 km |
+| `أقل من دقيقة واحدة` ("under one minute") | Pickup time below one minute | No number. Recorded as `pickupTimeBelowOneMinute`, never as 0 | — | Yes |
+| `مشوار لمدة` ("trip for a duration of") | Trip line | Trip duration and trip distance, on the same line only | `مشوار لمدة 58 د (لمسافة 40.6 كلم)`: 58 min, 40.6 km | `مشوار لمدة 23 د (لمسافة 14.3 كلم)`: 23 min, 14.3 km |
+| `لمسافة` ("for a distance of") | Trip distance phrase on the trip line | Accompanies the trip km; not a separate role | Yes | Yes |
+| `الدفع النقدي` ("cash payment") | Payment method | Display only (`paymentCash`) | Yes | Yes |
+| `صافي رسوم الخدمة` ("net service fee") | Fee label | Display only (`serviceFeeLabelSeen`). The card gives no fee amount on the line. | Yes | Yes |
+| `N ج.م./ كم تقريباً` ("about N EGP per km") | **Displayed** return per km, set by Uber | Display only (`displayedReturnPerKm`). **Not our profit per km.** It is never a fare. | 6.14 | 5.62 |
+| Unlabelled `4.63` | Not identified. The screenshot shows no label for it. | Not assigned | Yes | Yes |
 
-Shared distance pattern in the Pilot strings (not inside the Uber class): `(\d+(?:\s*[.,،]\s*\d+)?)\s*(km|m|كلم|كم|متر|م)(?!\p{L})`
+Sample 2 shows `0 كلم` for the pickup distance. Uber rounds it, so 0 is kept as the displayed value and flagged as `pickupKmDisplayedZero`. It is not treated as proof that there was no pickup distance.
 
-Pilot's `UberReader$Offer` has the fields `pickupKm`, `tripKm`, `tripMinutes`, `arrivalMinutes`, `riderRating`, `priceEgp`. Its `readCard` also contains `مطابقه` and `يرجي المتابعه`, which are card-state strings and not field labels.
+## Labels that are still not used
 
-## Classification
+| Item | Why not used |
+|---|---|
+| `away` | Appears in Pilot's Uber reader. Its role on the card is not shown in either screenshot. |
+| `trip`, `رحلة` (bare) | Appears in Pilot's Uber reader. Not shown as a role label in the screenshots. |
+| `مشوار` (bare, without `لمدة`) | Not verified as a role label. A line with bare `مشوار` assigns nothing. |
+| `لمسافة` (on its own) | Not verified as a role label on its own. |
 
-| Item | Kind | Verified by Pilot? | Status in our code |
-|---|---|---|---|
-| `EGP`, `E£`, `جنيه`, `ج.م` | Fare unit | Yes, in the Uber reader's fare pattern | **Used** to read the fare |
-| `km`, `كم`, `كلم` | Distance unit | Yes, in the shared distance pattern | Read as a value, **not assigned** to any field |
-| `دقيقة`, `دقيقه`, `دقائق`, `دق`, `min`, `mins`, `minute(s)` | Minute unit | Yes, in the Uber reader's minute pattern | Read as a value, **not assigned** to any field |
-| `ساعة`, `ساعات`, `ساعه`, `hr`, `hrs`, `hour(s)` | Hour unit | Yes, in the Uber reader's hour pattern | Recorded in `rawHours`. A line with an hour unit is **never** read for minutes. Hours are not converted. |
-| `away` | Candidate pickup marker | Appears in the Uber reader's list. Its role is not proven. | **Not used** |
-| `trip`, `رحله`, `مشوار` | Candidate trip marker | Appears beside service-name and fee words. Its role is not proven. | **Not used** |
-| `لمسافه` | Candidate distance phrase | Appears in the list. Its role is not proven. | **Not used** |
+## Units
 
-Consequence: the Pilot evidence verifies the units (fare, distance, minutes, hours) but **no field-role label** for Uber trip distance, trip duration, pickup distance, or pickup time. Until a real Uber card or a verified layout confirms a role label, every Uber offer except the fare stays in manual review.
+| Item | Verified by | Used |
+|---|---|---|
+| `EGP`, `E£`, `جنيه`, `ج.م` (fare) | Pilot and both screenshots | Yes, for the fare. A number followed by `/` (per km) is excluded. |
+| `km`, `كم`, `كلم` | Pilot and both screenshots | Yes, as a value on a labelled line only |
+| `دقيقة`, `دقيقه`, `دقائق`, `دق`, `د`, `min`, `mins`, `minutes` | Pilot and both screenshots | Yes, as a value on a labelled line only |
+| `ساعة`, `ساعات`, `hr`, `hours` | Pilot | Recorded in `rawHours`. A line with an hour unit is never read for minutes. Hours are not converted. |
 
 ## Words removed from the code
 
-Earlier versions of the extractor assigned values with pickup words (`pickup`, `to rider`, `الوصول`, `الاستلام`, `للراكب`, `للعميل`) and trip words (`trip`, `الرحلة`, `رحلة`, `مشوار`). Those lists were our own choice and were not taken from Pilot's Uber reader. They are removed. The shared notification parser (`TripOfferParser`) keeps its own labels for notifications, which this change does not touch.
+Earlier versions of the extractor assigned values using words that were our own choice and were not taken from Pilot or from the cards (`pickup`, `to rider`, `الوصول`, `الاستلام`, `للراكب`, `للعميل`, `الرحلة`). Those are removed. The shared notification parser (`TripOfferParser`) keeps its own labels for notifications, which this change does not touch.
 
-## Labels still needed from a phone session
+## Still needed from a phone session
 
-1. The exact text Uber shows for the pickup distance and pickup time (the card may use a word such as `away`, or a separate line; the evidence does not decide this).
-2. The exact text Uber shows for the trip distance and trip duration.
-3. Whether the card shows an hour unit for long trips, and how it is written.
-4. A screenshot or a text dump of at least one real card with its labels visible, to be stored as a fixture.
+1. Confirm that Accessibility gives the same text as these screenshots (`على بُعد`, `مشوار لمدة`, `لمسافة`, `أقل من دقيقة واحدة`).
+2. Check how Uber shows a pickup of 10 minutes or more, and a trip with more than 60 minutes (hours or a different layout).
+3. Check whether the card can show two lines of the same role, so the ambiguous path is exercised.
+4. Check the cash and service-fee lines on other offers, and whether `N ج.م./ كم` appears on every card.

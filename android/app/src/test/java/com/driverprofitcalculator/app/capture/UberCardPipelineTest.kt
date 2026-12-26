@@ -49,4 +49,32 @@ class UberCardPipelineTest {
         val text = "Trip distance: 40.60 km\nTrip duration: 58.00 min"
         assertFalse(TripOfferParser.isOfferCandidate(uber, "", text))
     }
+
+    /** Sample 1 (real card) through the Uber path and the shared parser: all five values reach the parser. */
+    @Test
+    fun sampleOneReachesTheParserWithAllFiveValues() {
+        val text = UberCardOfferExtractor.canonicalText(UberCardOfferExtractor.extract(listOf(
+            "250.36 ج.م.", "6.14ج.م./ كم تقريباً", "الدفع النقدي", "4.63", "صافي رسوم الخدمة",
+            "على بُعد 3 د (0.2 كلم)", "مشوار لمدة 58 د (لمسافة 40.6 كلم)",
+        )))!!
+        val offer = TripOfferParser.parse(uber, "", text)
+        assertEquals(250.36, offer.fare.value!!, 0.0001)
+        assertEquals(0.2, offer.pickupDistanceKm.value!!, 0.0001)
+        assertEquals(3.0, offer.pickupMinutes.value!!, 0.0001)
+        assertEquals(40.6, offer.distanceKm.value!!, 0.0001)
+        assertEquals(58.0, offer.durationMinutes.value!!, 0.0001)
+    }
+
+    /** Sample 2 (real card): the pickup time is below one minute, so the parser gets no pickup time. */
+    @Test
+    fun sampleTwoReachesTheParserWithoutAnInventedPickupTime() {
+        val text = UberCardOfferExtractor.canonicalText(UberCardOfferExtractor.extract(listOf(
+            "80.39 ج.م.", "5.62ج.م./ كم تقريباً", "الدفع النقدي", "4.85", "صافي رسوم الخدمة",
+            "على بُعد أقل من دقيقة واحدة (0 كلم)", "مشوار لمدة 23 د (لمسافة 14.3 كلم)",
+        )))!!
+        val offer = TripOfferParser.parse(uber, "", text)
+        assertEquals(80.39, offer.fare.value!!, 0.0001)
+        assertNull(offer.pickupMinutes.value)
+        assertEquals(14.3, offer.distanceKm.value!!, 0.0001)
+    }
 }
