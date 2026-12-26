@@ -1,6 +1,7 @@
 package com.driverprofitcalculator.app.capture
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -15,18 +16,32 @@ class UberCardAccessibilityService : AccessibilityService() {
     private var lastCardText: String? = null
     private var lastCardAt = 0L
 
+    override fun onCreate() {
+        super.onCreate()
+        UberCaptureDiagnostics.lastLifecycle = "created"
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         connectedInProcess = true
+        UberCaptureDiagnostics.connectedAtMillis = System.currentTimeMillis()
+        UberCaptureDiagnostics.connectCount += 1
+        // Checks the live config Android applied, not just the XML file.
+        UberCaptureDiagnostics.liveFlagsOk =
+            (serviceInfo?.flags ?: 0) and AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS != 0
+        UberCaptureDiagnostics.lastLifecycle = "connected"
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         connectedInProcess = false
+        UberCaptureDiagnostics.unbindCount += 1
+        UberCaptureDiagnostics.lastLifecycle = "unbound"
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         connectedInProcess = false
+        UberCaptureDiagnostics.lastLifecycle = "destroyed"
         super.onDestroy()
     }
 
@@ -100,7 +115,10 @@ class UberCardAccessibilityService : AccessibilityService() {
         return found
     }
 
-    override fun onInterrupt() = Unit
+    override fun onInterrupt() {
+        UberCaptureDiagnostics.interruptCount += 1
+        UberCaptureDiagnostics.lastLifecycle = "interrupted"
+    }
 
     companion object {
         const val UBER_PACKAGE = "com.ubercab.driver"

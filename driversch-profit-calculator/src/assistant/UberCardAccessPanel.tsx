@@ -24,6 +24,8 @@ const STATE_TEXT: Record<UberCardAccessState, TranslationKey> = {
 
 const DIAGNOSIS_TEXT: Record<UberCaptureDiagnosis, TranslationKey> = {
   not_enabled: 'التشخيص: الخدمة غير مفعّلة في إعدادات Android.',
+  stored_not_listed: 'التشخيص: إعدادات Android تحفظ الخدمة كمفعّلة، لكن النظام لا يشغّلها الآن. أعد تشغيل الهاتف، ثم تأكد أن Xiaomi لا يقيّد التطبيق (Autostart أو تقييد البطارية). لا حاجة لتعديل شيء داخل التطبيق.',
+  stale_component: 'التشخيص: إعدادات Android تحفظ نسخة قديمة من الخدمة بعد تحديث التطبيق. أوقف الخدمة من إعدادات Accessibility ثم شغّلها مرة واحدة.',
   not_connected: 'التشخيص: الخدمة مفعّلة لكنها غير متصلة بالتطبيق. أعد فتح التطبيق.',
   not_consented: 'التشخيص: الخدمة مفعّلة لكنك لم توافق على القراءة بعد.',
   no_events: 'التشخيص: لم تصل أي أحداث من Uber Driver. افتح التطبيق واستنَ ظهور طلب.',

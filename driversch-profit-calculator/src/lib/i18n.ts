@@ -11,6 +11,8 @@ export const AR_TO_EN = {
   "التشخيص: لم تصل أي أحداث من Uber Driver. افتح التطبيق واستنَ ظهور طلب.": "Diagnosis: no events have arrived from Uber Driver. Open the app and wait for a request.",
   "التشخيص: وصل حدث من Uber لكن لا توجد نافذة قابلة للقراءة.": "Diagnosis: an Uber event arrived but there is no readable window.",
   "التشخيص: نافذة Uber بدون نصوص قابلة للقراءة. Uber قد لا يعرض نص البطاقة لخدمات Accessibility.": "Diagnosis: the Uber window has no readable text. Uber may not expose card text to accessibility services.",
+  "التشخيص: إعدادات Android تحفظ الخدمة كمفعّلة، لكن النظام لا يشغّلها الآن. أعد تشغيل الهاتف، ثم تأكد أن Xiaomi لا يقيّد التطبيق (Autostart أو تقييد البطارية). لا حاجة لتعديل شيء داخل التطبيق.": "Diagnosis: Android saves the service as ON, but the system is not running it. Restart the phone, then check that Xiaomi does not restrict the app (Autostart or battery restriction). No change is needed inside the app.",
+  "التشخيص: إعدادات Android تحفظ نسخة قديمة من الخدمة بعد تحديث التطبيق. أوقف الخدمة من إعدادات Accessibility ثم شغّلها مرة واحدة.": "Diagnosis: Android stores an old copy of the service after an app update. Turn the service off in Accessibility settings, then turn it on once.",
   "التشخيص: قُرئت عناصر البطاقة لكن لم يُعرف مبلغ الأجرة بوضوح، لذلك لم يُحفظ العرض.": "Diagnosis: card elements were read but the fare could not be identified clearly, so the offer was not saved.",
   "لم يُعرف مبلغ الأجرة بوضوح على البطاقة": "The fare could not be identified clearly on the card",
   "التشخيص: قُرئت عناصر من الشاشة لكن لم يظهر فيها نص عرض (أجرة أو مسافة أو وقت).": "Diagnosis: screen elements were read but no offer text (fare, distance or time) appeared.",

@@ -58,13 +58,14 @@ export function parseUberCardAccessStatus(raw: unknown): UberCardAccessStatus | 
 
 /** Stage codes from UberCaptureDiagnostics.diagnose, in the order the path runs. */
 export type UberCaptureDiagnosis = 'not_enabled' | 'not_connected' | 'not_consented' | 'no_events' | 'no_window'
+  | 'stored_not_listed' | 'stale_component'
   | 'empty_tree' | 'parser_no_offer' | 'fare_not_found' | 'processor_not_relevant' | 'extracted' | 'waiting_for_processor'
   | 'waiting_for_card' | 'processor_other'
 
 export function diagnosisCode(status: UberCardAccessStatus | null): UberCaptureDiagnosis | null {
   const raw = status?.diagnosis
   if (!raw) return null
-  const known: UberCaptureDiagnosis[] = ['not_enabled', 'not_connected', 'not_consented', 'no_events', 'no_window',
+  const known: UberCaptureDiagnosis[] = ['not_enabled', 'stored_not_listed', 'stale_component', 'not_connected', 'not_consented', 'no_events', 'no_window',
     'empty_tree', 'parser_no_offer', 'fare_not_found', 'processor_not_relevant', 'extracted', 'waiting_for_processor', 'waiting_for_card']
   if ((known as string[]).includes(raw)) return raw as UberCaptureDiagnosis
   return raw.startsWith('processor_') ? 'processor_other' : null

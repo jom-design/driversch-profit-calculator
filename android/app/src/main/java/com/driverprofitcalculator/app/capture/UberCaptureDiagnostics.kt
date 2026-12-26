@@ -34,6 +34,23 @@ internal object UberCaptureDiagnostics {
     /** Recommendation the native analyzer stored for the last accessibility offer, or "none". */
     @Volatile var lastAnalysis: String = "none"
         internal set
+    @Volatile var connectedAtMillis: Long = 0L
+        internal set
+    @Volatile var connectCount: Int = 0
+        internal set
+    @Volatile var unbindCount: Int = 0
+        internal set
+    @Volatile var interruptCount: Int = 0
+        internal set
+    /** Last lifecycle callback of the accessibility service: created, connected, unbound, interrupted, destroyed. */
+    @Volatile var lastLifecycle: String = "none"
+        internal set
+    /** True when the live service info asks for interactive windows, as the config file declares. */
+    @Volatile var liveFlagsOk: Boolean = false
+        internal set
+    /** Simple class name of the last exception raised while reading Android's accessibility state. */
+    @Volatile var lastStatusError: String = "none"
+        internal set
     /** Code of the last result from the shared processor for an accessibility card. */
     @Volatile var lastOutcome: String = "none"
         internal set
@@ -55,6 +72,18 @@ internal object UberCaptureDiagnostics {
      * Names the first stage that stopped the path, in order. Each stage is checked only after the
      * earlier ones passed, so the answer points at one specific place to fix.
      */
+    /**
+     * Where the setup stands, from what Android stores, what the system lists, and whether this process is bound.
+     * "stored_not_listed" means the switch is saved as ON but Android does not run the service.
+     */
+    fun setupStage(storedExact: Boolean, storedOtherClass: Boolean, listed: Boolean, connected: Boolean): String = when {
+        listed && connected -> "connected"
+        listed -> "listed_not_connected"
+        storedExact -> "stored_not_listed"
+        storedOtherClass -> "stale_component"
+        else -> "not_enabled"
+    }
+
     fun diagnose(
         enabledInSettings: Boolean,
         connected: Boolean,
@@ -62,7 +91,11 @@ internal object UberCaptureDiagnostics {
         eventsSeen: Long,
         lastReason: String,
         lastOutcome: String,
+        storedExact: Boolean = false,
+        storedOtherClass: Boolean = false,
     ): String = when {
+        !enabledInSettings && storedExact -> "stored_not_listed"
+        !enabledInSettings && storedOtherClass -> "stale_component"
         !enabledInSettings -> "not_enabled"
         !connected -> "not_connected"
         !consented -> "not_consented"
