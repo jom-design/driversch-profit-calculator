@@ -216,7 +216,7 @@ export default function AssistantInbox({ items, onChange, onTransfer, locale }: 
         <span className="offer-filter-count">{weeklySummary.total} {t('عرض', locale)}</span>
       </div>
       {weeklySummary.total === 0 ? <p className="offer-filter-note">{t('لا توجد عروض محفوظة في الأسبوع الأخير.', locale)}</p> : (
-        <div className="offer-summary-scroll"><table className="offer-summary-table">
+        <div className="offer-summary-scroll" tabIndex={0} role="region" aria-label={t('ملخص العروض للأسبوع الأخير', locale)}><table className="offer-summary-table">
           <thead><tr><th>{t('المصدر', locale)}</th><th>{t('ملتقطة', locale)}</th><th>{t('محللة', locale)}</th><th>{t('مطابقة', locale)}</th><th>{t('خارج الشروط', locale)}</th><th>{t('بيانات ناقصة', locale)}</th><th>{t('أكدها السائق', locale)}</th><th>{t('رفضها السائق', locale)}</th></tr></thead>
           <tbody>{summaryProviders.filter(key => weeklySummary.byProvider[key].captured > 0).map(key => {
             const row = weeklySummary.byProvider[key]
