@@ -76,7 +76,14 @@ class UberCardAccessibilityService : AccessibilityService() {
         UberCaptureDiagnostics.lastPickupKmFound = fields.pickupKm != null
         UberCaptureDiagnostics.lastTripMinutesFound = fields.tripMinutes != null
         UberCaptureDiagnostics.lastUnlabelledValues = fields.unlabelledKm + fields.unlabelledMinutes
-        UberCaptureDiagnostics.lastUnlabelledAssigned = fields.tripKmFromUnlabelled || fields.tripMinutesFromUnlabelled
+        val missing = fields.missingFields()
+        UberCaptureDiagnostics.lastMissingFields = missing.joinToString(",").ifEmpty { "none" }
+        UberCaptureDiagnostics.lastIncomplete = !fields.isComplete
+        UberCaptureDiagnostics.lastRawValues = listOf(
+            "fares" to fields.rawFares, "tripKm" to fields.rawTripKm, "pickupKm" to fields.rawPickupKm,
+            "tripMin" to fields.rawTripMinutes, "pickupMin" to fields.rawPickupMinutes,
+            "unlabelledKm" to fields.rawUnlabelledKm, "unlabelledMin" to fields.rawUnlabelledMinutes,
+        ).joinToString(" ") { (name, values) -> "$name=${values.joinToString("|")}" }
         val decision = UberCardPolicy.decide(consented, roots.isNotEmpty(), lines, lastCardText, lastCardAt, now)
         lastReasonCode = decision.reason.code
         if (decision.reason != UberCardReason.SUBMITTED || decision.text == null) return

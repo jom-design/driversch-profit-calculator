@@ -31,8 +31,14 @@ internal object UberCaptureDiagnostics {
         internal set
     @Volatile var lastUnlabelledValues: Int = 0
         internal set
-    /** True when the trip distance or duration was taken from an unlabelled card value (an assumption to verify on device). */
-    @Volatile var lastUnlabelledAssigned: Boolean = false
+    /** Comma-separated required or optional fields that are missing or ambiguous on the last card, or "none". */
+    @Volatile var lastMissingFields: String = "none"
+        internal set
+    /** True when the last card lacked a required field, so it goes to manual review as incomplete. */
+    @Volatile var lastIncomplete: Boolean = false
+        internal set
+    /** Every number found on the last card, grouped by its label decision, for later parser improvements. */
+    @Volatile var lastRawValues: String = "none"
         internal set
     /** Recommendation the native analyzer stored for the last accessibility offer, or "none". */
     @Volatile var lastAnalysis: String = "none"
