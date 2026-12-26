@@ -44,6 +44,13 @@ internal object UberCardAccessStatus {
             .put("lastLineCount", UberCaptureDiagnostics.lastLineCount)
             .put("lastTruncated", UberCaptureDiagnostics.lastTruncated)
             .put("lastOutcome", outcome)
+            .put("lastAnalysis", UberCaptureDiagnostics.lastAnalysis)
+            .put("lastFareFound", UberCaptureDiagnostics.lastFareFound)
+            .put("lastFareCandidates", UberCaptureDiagnostics.lastFareCandidates)
+            .put("lastTripKmFound", UberCaptureDiagnostics.lastTripKmFound)
+            .put("lastPickupKmFound", UberCaptureDiagnostics.lastPickupKmFound)
+            .put("lastTripMinutesFound", UberCaptureDiagnostics.lastTripMinutesFound)
+            .put("lastUnlabelledValues", UberCaptureDiagnostics.lastUnlabelledValues)
             .put("diagnosis", diagnosis)
             .toString()
     }

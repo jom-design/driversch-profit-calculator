@@ -21,7 +21,7 @@ class UberCardPolicyTest {
     fun consentedWithCardSubmitsTheCardText() {
         val decision = UberCardPolicy.decide(true, true, card, null, 0L, 10_000L)
         assertEquals(UberCardReason.SUBMITTED, decision.reason)
-        assertEquals("Accept\n95 EGP\n3.2 km\n12 min", decision.text)
+        assertEquals("Fare: 95.00 EGP\nTrip duration: 12.00 min", decision.text)
     }
 
     @Test
@@ -66,10 +66,17 @@ class UberCardPolicyTest {
     }
 
     @Test
-    fun partialCardSubmitsOnlyVisibleValuesWithoutInventingOthers() {
+    fun distanceWithoutFareIsNotAnOffer() {
         val decision = UberCardPolicy.decide(true, true, listOf("2.5 km"), null, 0L, 10_000L)
-        assertEquals("2.5 km", decision.text)
-        assertEquals(false, decision.text!!.contains("EGP"))
+        assertEquals(UberCardReason.NO_OFFER_TEXT, decision.reason)
+        assertNull(decision.text)
+    }
+
+    @Test
+    fun ambiguousFaresAreNotGuessedAsAnOffer() {
+        val decision = UberCardPolicy.decide(true, true, listOf("EGP 120", "EGP 250", "3 km"), null, 0L, 10_000L)
+        assertEquals(UberCardReason.NO_FARE, decision.reason)
+        assertNull(decision.text)
     }
 
     @Test
@@ -77,7 +84,7 @@ class UberCardPolicyTest {
         val forbidden = listOf("performAction", "performGlobalAction", "dispatchGesture", "GestureDescription", "ACTION_CLICK")
         val sources = listOf(
             "UberCardAccessibilityService.kt", "UberCardText.kt", "UberCardPolicy.kt", "UberCardAccessStatus.kt",
-            "UberCaptureDiagnostics.kt",
+            "UberCaptureDiagnostics.kt", "UberCardOfferExtractor.kt",
         ).map { File("src/main/java/com/driverprofitcalculator/app/capture/$it") }
         for (file in sources) {
             val text = file.readText()

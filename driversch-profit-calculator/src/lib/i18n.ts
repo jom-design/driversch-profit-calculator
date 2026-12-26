@@ -11,6 +11,8 @@ export const AR_TO_EN = {
   "التشخيص: لم تصل أي أحداث من Uber Driver. افتح التطبيق واستنَ ظهور طلب.": "Diagnosis: no events have arrived from Uber Driver. Open the app and wait for a request.",
   "التشخيص: وصل حدث من Uber لكن لا توجد نافذة قابلة للقراءة.": "Diagnosis: an Uber event arrived but there is no readable window.",
   "التشخيص: نافذة Uber بدون نصوص قابلة للقراءة. Uber قد لا يعرض نص البطاقة لخدمات Accessibility.": "Diagnosis: the Uber window has no readable text. Uber may not expose card text to accessibility services.",
+  "التشخيص: قُرئت عناصر البطاقة لكن لم يُعرف مبلغ الأجرة بوضوح، لذلك لم يُحفظ العرض.": "Diagnosis: card elements were read but the fare could not be identified clearly, so the offer was not saved.",
+  "لم يُعرف مبلغ الأجرة بوضوح على البطاقة": "The fare could not be identified clearly on the card",
   "التشخيص: قُرئت عناصر من الشاشة لكن لم يظهر فيها نص عرض (أجرة أو مسافة أو وقت).": "Diagnosis: screen elements were read but no offer text (fare, distance or time) appeared.",
   "التشخيص: ظهر نص عرض لكن المحرك رفضه لأنه لا يحتوي نمط طلب رحلة واضح.": "Diagnosis: offer text appeared but the engine rejected it because it has no clear trip-request pattern.",
   "التشخيص: تم استخراج العرض وإضافته لسجل العروض.": "Diagnosis: the offer was extracted and added to the offer log.",

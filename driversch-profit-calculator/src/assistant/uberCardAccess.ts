@@ -19,7 +19,7 @@ export interface UberCardAccessStatus {
 
 export type UberCardAccessState = 'unknown' | 'unavailable' | 'not_enabled' | 'needs_consent' | 'enabled' | 'error'
 
-const REASONS = ['not_started', 'not_consented', 'no_window', 'empty_tree', 'no_offer_text', 'duplicate_recent', 'submitted', 'error'] as const
+const REASONS = ['not_started', 'not_consented', 'no_window', 'empty_tree', 'no_offer_text', 'no_fare', 'duplicate_recent', 'submitted', 'error'] as const
 
 /** Returns null for anything that is not a well-formed status, so the UI never guesses. */
 export function parseUberCardAccessStatus(raw: unknown): UberCardAccessStatus | null {
@@ -58,14 +58,14 @@ export function parseUberCardAccessStatus(raw: unknown): UberCardAccessStatus | 
 
 /** Stage codes from UberCaptureDiagnostics.diagnose, in the order the path runs. */
 export type UberCaptureDiagnosis = 'not_enabled' | 'not_connected' | 'not_consented' | 'no_events' | 'no_window'
-  | 'empty_tree' | 'parser_no_offer' | 'processor_not_relevant' | 'extracted' | 'waiting_for_processor'
+  | 'empty_tree' | 'parser_no_offer' | 'fare_not_found' | 'processor_not_relevant' | 'extracted' | 'waiting_for_processor'
   | 'waiting_for_card' | 'processor_other'
 
 export function diagnosisCode(status: UberCardAccessStatus | null): UberCaptureDiagnosis | null {
   const raw = status?.diagnosis
   if (!raw) return null
   const known: UberCaptureDiagnosis[] = ['not_enabled', 'not_connected', 'not_consented', 'no_events', 'no_window',
-    'empty_tree', 'parser_no_offer', 'processor_not_relevant', 'extracted', 'waiting_for_processor', 'waiting_for_card']
+    'empty_tree', 'parser_no_offer', 'fare_not_found', 'processor_not_relevant', 'extracted', 'waiting_for_processor', 'waiting_for_card']
   if ((known as string[]).includes(raw)) return raw as UberCaptureDiagnosis
   return raw.startsWith('processor_') ? 'processor_other' : null
 }

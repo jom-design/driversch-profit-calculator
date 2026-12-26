@@ -20,6 +20,16 @@ class NotificationCaptureService : NotificationListenerService() {
         @Volatile private var activeAnnouncer: BackgroundOfferAnnouncer? = null
         @Volatile private var activeNotificationAnnouncer: NotificationAnnouncer? = null
         fun stopBackgroundAnnouncements() { activeAnnouncer?.stop(); activeNotificationAnnouncer?.stop() }
+        /** Reads the stored analysis code for one saved offer. Returns "unknown" when it cannot be read. */
+        private fun analysisRecommendationFor(rt: CaptureRuntime, notificationId: String): String = try {
+            val array = org.json.JSONArray(rt.store.pendingJson())
+            (0 until array.length()).firstNotNullOfOrNull { index ->
+                array.optJSONObject(index)?.takeIf { it.optString("notificationId") == notificationId }
+            }?.optJSONObject("analysis")?.optString("recommendation")?.takeIf { it.isNotEmpty() } ?: "unknown"
+        } catch (_: Exception) {
+            "unknown"
+        }
+
         /** Shared by all service instances so posted and removed events keep their order. */
         private val worker: ExecutorService = Executors.newSingleThreadExecutor { task ->
             Thread(task, "notification-capture").apply { isDaemon = true }
@@ -48,6 +58,9 @@ class NotificationCaptureService : NotificationListenerService() {
                                 val outcome = rt.processor.process(pending)
                                 if (pending.key.startsWith("accessibility:")) {
                                     UberCaptureDiagnostics.lastOutcome = UberCaptureDiagnostics.outcomeCode(outcome)
+                                    UberCaptureDiagnostics.lastAnalysis = if (outcome is CaptureOutcome.Stored) {
+                                        analysisRecommendationFor(rt, outcome.notificationId)
+                                    } else "none"
                                 }
                                 outcome
                             } catch (_: Exception) {

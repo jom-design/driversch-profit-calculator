@@ -54,6 +54,13 @@ class UberCardAccessibilityService : AccessibilityService() {
         UberCaptureDiagnostics.lastNodeCount = reads.sumOf { it.nodeCount }
         UberCaptureDiagnostics.lastLineCount = lines.size
         UberCaptureDiagnostics.lastTruncated = reads.any { it.truncated }
+        val fields = UberCardOfferExtractor.extract(lines)
+        UberCaptureDiagnostics.lastFareCandidates = fields.fareCandidates
+        UberCaptureDiagnostics.lastFareFound = fields.fareEgp != null
+        UberCaptureDiagnostics.lastTripKmFound = fields.tripKm != null
+        UberCaptureDiagnostics.lastPickupKmFound = fields.pickupKm != null
+        UberCaptureDiagnostics.lastTripMinutesFound = fields.tripMinutes != null
+        UberCaptureDiagnostics.lastUnlabelledValues = fields.unlabelledKm + fields.unlabelledMinutes
         val decision = UberCardPolicy.decide(consented, roots.isNotEmpty(), lines, lastCardText, lastCardAt, now)
         lastReasonCode = decision.reason.code
         if (decision.reason != UberCardReason.SUBMITTED || decision.text == null) return

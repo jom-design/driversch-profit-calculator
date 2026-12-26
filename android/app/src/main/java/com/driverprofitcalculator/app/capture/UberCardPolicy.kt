@@ -6,6 +6,7 @@ internal enum class UberCardReason(val code: String) {
     NO_WINDOW("no_window"),
     EMPTY_TREE("empty_tree"),
     NO_OFFER_TEXT("no_offer_text"),
+    NO_FARE("no_fare"),
     DUPLICATE_RECENT("duplicate_recent"),
     SUBMITTED("submitted"),
 }
@@ -27,7 +28,9 @@ internal object UberCardPolicy {
         if (!consented) return UberCardDecision(UberCardReason.NOT_CONSENTED)
         if (!hasWindow) return UberCardDecision(UberCardReason.NO_WINDOW)
         if (lines.isEmpty()) return UberCardDecision(UberCardReason.EMPTY_TREE)
-        val text = UberCardTextParser.cardTextOrNull(lines) ?: return UberCardDecision(UberCardReason.NO_OFFER_TEXT)
+        val fields = UberCardOfferExtractor.extract(lines)
+        if (fields.fareCandidates == 0) return UberCardDecision(UberCardReason.NO_OFFER_TEXT)
+        val text = UberCardOfferExtractor.canonicalText(fields) ?: return UberCardDecision(UberCardReason.NO_FARE)
         if (text == lastText && nowMillis - lastAtMillis < DEBOUNCE_MS) {
             return UberCardDecision(UberCardReason.DUPLICATE_RECENT)
         }

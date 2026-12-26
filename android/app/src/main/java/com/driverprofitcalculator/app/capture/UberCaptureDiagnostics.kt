@@ -19,6 +19,21 @@ internal object UberCaptureDiagnostics {
         internal set
     @Volatile var lastTruncated: Boolean = false
         internal set
+    @Volatile var lastFareCandidates: Int = 0
+        internal set
+    @Volatile var lastFareFound: Boolean = false
+        internal set
+    @Volatile var lastTripKmFound: Boolean = false
+        internal set
+    @Volatile var lastPickupKmFound: Boolean = false
+        internal set
+    @Volatile var lastTripMinutesFound: Boolean = false
+        internal set
+    @Volatile var lastUnlabelledValues: Int = 0
+        internal set
+    /** Recommendation the native analyzer stored for the last accessibility offer, or "none". */
+    @Volatile var lastAnalysis: String = "none"
+        internal set
     /** Code of the last result from the shared processor for an accessibility card. */
     @Volatile var lastOutcome: String = "none"
         internal set
@@ -55,6 +70,7 @@ internal object UberCaptureDiagnostics {
         lastReason == UberCardReason.NO_WINDOW.code -> "no_window"
         lastReason == UberCardReason.EMPTY_TREE.code -> "empty_tree"
         lastReason == UberCardReason.NO_OFFER_TEXT.code -> "parser_no_offer"
+        lastReason == UberCardReason.NO_FARE.code -> "fare_not_found"
         lastOutcome == "stored" || lastOutcome == "duplicate" -> "extracted"
         lastOutcome == "not_relevant" -> "processor_not_relevant"
         lastOutcome != "none" -> "processor_$lastOutcome"
