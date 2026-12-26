@@ -76,6 +76,7 @@ class UberCardAccessibilityService : AccessibilityService() {
         UberCaptureDiagnostics.lastPickupKmFound = fields.pickupKm != null
         UberCaptureDiagnostics.lastTripMinutesFound = fields.tripMinutes != null
         UberCaptureDiagnostics.lastUnlabelledValues = fields.unlabelledKm + fields.unlabelledMinutes
+        UberCaptureDiagnostics.lastUnlabelledAssigned = fields.tripKmFromUnlabelled || fields.tripMinutesFromUnlabelled
         val decision = UberCardPolicy.decide(consented, roots.isNotEmpty(), lines, lastCardText, lastCardAt, now)
         lastReasonCode = decision.reason.code
         if (decision.reason != UberCardReason.SUBMITTED || decision.text == null) return

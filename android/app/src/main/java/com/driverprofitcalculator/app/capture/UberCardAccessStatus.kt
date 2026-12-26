@@ -86,6 +86,7 @@ internal object UberCardAccessStatus {
             .put("lastPickupKmFound", UberCaptureDiagnostics.lastPickupKmFound)
             .put("lastTripMinutesFound", UberCaptureDiagnostics.lastTripMinutesFound)
             .put("lastUnlabelledValues", UberCaptureDiagnostics.lastUnlabelledValues)
+            .put("lastUnlabelledAssigned", UberCaptureDiagnostics.lastUnlabelledAssigned)
             .put("diagnosis", diagnosis)
             .toString()
     }

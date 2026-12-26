@@ -31,6 +31,9 @@ internal object UberCaptureDiagnostics {
         internal set
     @Volatile var lastUnlabelledValues: Int = 0
         internal set
+    /** True when the trip distance or duration was taken from an unlabelled card value (an assumption to verify on device). */
+    @Volatile var lastUnlabelledAssigned: Boolean = false
+        internal set
     /** Recommendation the native analyzer stored for the last accessibility offer, or "none". */
     @Volatile var lastAnalysis: String = "none"
         internal set

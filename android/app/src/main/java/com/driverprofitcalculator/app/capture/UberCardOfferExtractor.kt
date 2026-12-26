@@ -12,6 +12,10 @@ internal data class UberCardFields(
     val tripMinutes: Double?,
     val unlabelledKm: Int,
     val unlabelledMinutes: Int,
+    /** True when tripKm came from the only unlabelled distance on the card (no label was shown). */
+    val tripKmFromUnlabelled: Boolean = false,
+    /** True when tripMinutes came from the only unlabelled duration on the card. */
+    val tripMinutesFromUnlabelled: Boolean = false,
 )
 
 /**
@@ -33,8 +37,8 @@ internal object UberCardOfferExtractor {
         val tripKm = ArrayList<Double>()
         var pickupKm: Double? = null
         val tripMinutes = ArrayList<Double>()
-        var unlabelledKm = 0
-        var unlabelledMinutes = 0
+        val unlabelledKmValues = ArrayList<Double>()
+        val unlabelledMinuteValues = ArrayList<Double>()
         for (raw in lines) {
             val line = normalizeDigits(raw)
             amountAfterUnit.findAll(line).forEach { m -> parseNumber(m.groupValues[1])?.let { fares += it } }
@@ -46,7 +50,7 @@ internal object UberCardOfferExtractor {
                 when {
                     pickup -> if (pickupKm == null) pickupKm = value
                     trip -> tripKm += value
-                    else -> unlabelledKm++
+                    else -> unlabelledKmValues += value
                 }
             }
             minuteValue.findAll(line).forEach { m ->
@@ -54,18 +58,24 @@ internal object UberCardOfferExtractor {
                 when {
                     pickup -> Unit // pickup time is not used by the profit engine
                     trip -> tripMinutes += value
-                    else -> unlabelledMinutes++
+                    else -> unlabelledMinuteValues += value
                 }
             }
         }
+        // An unlabelled value is used only when it is the single distinct value on the card and no
+        // labelled trip value exists. Two different unlabelled values could be pickup and trip, so neither is used.
+        val unlabelledTripKm = if (tripKm.isEmpty()) unlabelledKmValues.distinct().singleOrNull() else null
+        val unlabelledTripMinutes = if (tripMinutes.isEmpty()) unlabelledMinuteValues.distinct().singleOrNull() else null
         return UberCardFields(
             fareEgp = if (fares.size == 1) fares.first() else null,
             fareCandidates = fares.size,
-            tripKm = tripKm.distinct().singleOrNull(),
+            tripKm = tripKm.distinct().singleOrNull() ?: unlabelledTripKm,
             pickupKm = pickupKm,
-            tripMinutes = tripMinutes.distinct().singleOrNull(),
-            unlabelledKm = unlabelledKm,
-            unlabelledMinutes = unlabelledMinutes,
+            tripMinutes = tripMinutes.distinct().singleOrNull() ?: unlabelledTripMinutes,
+            unlabelledKm = unlabelledKmValues.size,
+            unlabelledMinutes = unlabelledMinuteValues.size,
+            tripKmFromUnlabelled = tripKm.isEmpty() && unlabelledTripKm != null,
+            tripMinutesFromUnlabelled = tripMinutes.isEmpty() && unlabelledTripMinutes != null,
         )
     }
 

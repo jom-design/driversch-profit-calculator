@@ -6,17 +6,36 @@ import org.junit.Test
 
 class UberCardOfferExtractorTest {
 
+    @Test
+    fun twoDifferentUnlabelledDistancesAreNotAssigned() {
+        val fields = UberCardOfferExtractor.extract(listOf("EGP 250", "3.2 كم", "40.6 كم", "58 دقيقة"))
+        assertNull(fields.tripKm)
+        assertEquals(false, fields.tripKmFromUnlabelled)
+        assertEquals(58.0, fields.tripMinutes!!, 0.0001)
+        assertEquals("Fare: 250.00 EGP\nTrip duration: 58.00 min", UberCardOfferExtractor.canonicalText(fields))
+    }
+
+    @Test
+    fun labelledPickupDoesNotBlockUnlabelledTripDistance() {
+        val fields = UberCardOfferExtractor.extract(listOf("EGP 250", "Pickup 3.2 km", "40.6 كم"))
+        assertEquals(3.2, fields.pickupKm!!, 0.0001)
+        assertEquals(40.6, fields.tripKm!!, 0.0001)
+        assertEquals(true, fields.tripKmFromUnlabelled)
+    }
+
     /** Values from the first real card seen on a device: 250.36 EGP, 40.6 km, 58 min. */
     @Test
-    fun realCardValuesWithoutLabelsGiveFareButNoInventedRoles() {
+    fun realCardAssignsOnlyUnambiguousUnlabelledValues() {
         val fields = UberCardOfferExtractor.extract(listOf("250.36 جنيه", "40.6 كم", "58 دقيقة"))
         assertEquals(250.36, fields.fareEgp!!, 0.0001)
-        assertNull(fields.tripKm)
+        assertEquals(40.6, fields.tripKm!!, 0.0001)
         assertNull(fields.pickupKm)
-        assertNull(fields.tripMinutes)
+        assertEquals(58.0, fields.tripMinutes!!, 0.0001)
+        assertEquals(true, fields.tripKmFromUnlabelled)
+        assertEquals(true, fields.tripMinutesFromUnlabelled)
         assertEquals(1, fields.unlabelledKm)
         assertEquals(1, fields.unlabelledMinutes)
-        assertEquals("Fare: 250.36 EGP", UberCardOfferExtractor.canonicalText(fields))
+        assertEquals("Fare: 250.36 EGP\nTrip distance: 40.60 km\nTrip duration: 58.00 min", UberCardOfferExtractor.canonicalText(fields))
     }
 
     @Test
