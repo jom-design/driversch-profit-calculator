@@ -112,6 +112,8 @@ class NotificationEventProcessor(
     private val counters: CaptureCounters,
     private val analysisConfig: () -> TripAnalysisConfig? = { null },
     private val filterRules: () -> Map<String, Map<FilterKey, FilterRule>> = { emptyMap() },
+    /** Called once per successfully stored offer, after the save. Failures here never affect capture. */
+    private val onStored: (NormalizedNotificationPayload) -> Unit = {},
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
     fun process(event: RawNotificationEvent): CaptureOutcome {
@@ -187,6 +189,11 @@ class NotificationEventProcessor(
             return CaptureOutcome.PersistenceFailure
         }
         counters.increment(if (isUpdate) CaptureCounterNames.UPDATED else CaptureCounterNames.STORED)
+        try {
+            onStored(payload)
+        } catch (_: Exception) {
+            counters.increment(CaptureCounterNames.PROCESSING_EXCEPTION)
+        }
         return CaptureOutcome.Stored(id, isUpdate)
     }
 

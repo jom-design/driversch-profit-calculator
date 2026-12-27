@@ -279,5 +279,6 @@ internal class CaptureRuntime(context: Context) {
         counters = diagnostics,
         analysisConfig = { TripAnalysisPreferences(context).load() },
         filterRules = { OfferFilterPreferences(context).load() },
+        onStored = { payload -> InstantDecisionNotifier.show(context, payload) },
     )
 }
