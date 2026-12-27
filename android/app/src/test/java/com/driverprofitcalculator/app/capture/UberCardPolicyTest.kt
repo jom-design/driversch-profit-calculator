@@ -1,7 +1,9 @@
 package com.driverprofitcalculator.app.capture
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -84,10 +86,11 @@ class UberCardPolicyTest {
     }
 
     @Test
-    fun ambiguousFaresAreNotGuessedAsAnOffer() {
+    fun ambiguousFaresAreKeptForReviewWithoutAnyFareGuessed() {
         val decision = UberCardPolicy.decide(true, true, listOf("EGP 120", "EGP 250", "3 km"), null, 0L, 10_000L)
-        assertEquals(UberCardReason.NO_FARE, decision.reason)
-        assertNull(decision.text)
+        assertEquals(UberCardReason.SUBMITTED, decision.reason)
+        assertTrue(decision.text!!.startsWith("Trip offer (fare not verified)"))
+        assertFalse(decision.text!!.contains("Fare:"))
     }
 
     @Test

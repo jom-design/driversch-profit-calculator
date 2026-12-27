@@ -36,6 +36,8 @@ internal data class UberCardFields(
     val paymentCash: Boolean = false,
     /** "صافي رسوم الخدمة" is shown. The card gives no fee amount for it. */
     val serviceFeeLabelSeen: Boolean = false,
+    /** Why the fare was held back for manual review: fare_implausible, fare_unverified or fare_inconsistent. */
+    val fareRejectedReason: String? = null,
 ) {
     /**
      * Complete means every offer-level value the profit analyzer requires is present and unambiguous:
@@ -50,7 +52,11 @@ internal data class UberCardFields(
      */
     fun missingFields(): List<String> {
         val out = mutableListOf<String>()
-        if (fareEgp == null) out += if (fareCandidates > 1) "fare_ambiguous" else "fare"
+        if (fareEgp == null) out += when {
+            fareRejectedReason != null -> fareRejectedReason
+            fareCandidates > 1 -> "fare_ambiguous"
+            else -> "fare"
+        }
         if (pickupKm == null) out += if (pickupKmAmbiguous) "pickupDistance_ambiguous" else "pickupDistance"
         if (tripKm == null) out += if (tripKmAmbiguous) "tripDistance_ambiguous" else "tripDistance"
         if (pickupMinutes == null) {
@@ -128,6 +134,7 @@ internal object UberCardOfferExtractor {
         var belowOneMinute = false
         var cash = false
         var serviceFee = false
+        var anyRoleLine = false
         for (raw in lines) {
             val line = normalizeDigits(raw)
             amountAfterUnit.findAll(line).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; fares += it } }
@@ -136,6 +143,7 @@ internal object UberCardOfferExtractor {
             if (UberCardLabels.cashPayment.containsMatchIn(line)) cash = true
             if (UberCardLabels.serviceFeeLabel.containsMatchIn(line)) serviceFee = true
             val role = roleOf(line)
+            if (role != Role.NONE) anyRoleLine = true
             if (role == Role.PICKUP && UberCardLabels.belowOneMinute.containsMatchIn(line)) belowOneMinute = true
             kmValue.findAll(line).forEach { m ->
                 val value = parseNumber(m.groupValues[1]) ?: return@forEach
@@ -162,18 +170,28 @@ internal object UberCardOfferExtractor {
         // Accessibility often splits the amount and its unit into separate text nodes ("80,68" then "ج.م.").
         // Only when no amount is found on a single line, read the joined text for the fare. The unit is
         // still required, and a figure followed by "/" stays excluded.
-        if (fares.isEmpty()) {
+        // Only on a card that has its own role-labelled lines, so an amount elsewhere on screen is not taken.
+        // Two or more amounts found this way stay ambiguous (no guess).
+        if (fares.isEmpty() && anyRoleLine) {
             val joined = lines.joinToString(" ") { normalizeDigits(it) }
-            amountAfterUnit.findAll(joined).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; fares += it } }
-            amountBeforeUnit.findAll(joined).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; fares += it } }
+            val joinedFound = LinkedHashSet<Double>()
+            amountAfterUnit.findAll(joined).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; joinedFound += it } }
+            amountBeforeUnit.findAll(joined).forEach { m -> parseNumber(m.groupValues[1])?.let { rawFares += it; joinedFound += it } }
+            fares += joinedFound
         }
         val tripKmResolved = resolve(tripKm)
         val pickupKmResolved = resolve(pickupKm)
         val tripMinutesResolved = resolve(tripMinutes)
         val pickupMinutesResolved = resolve(pickupMinutes)
+        val displayedRate = if (returnPerKm.size == 1) returnPerKm.first() else null
+        val candidateFare = if (fares.size == 1) fares.first() else null
+        val rejection = candidateFare?.let {
+            validateFare(it, displayedRate, pickupKmResolved.value, tripKmResolved.value)
+        }
         return UberCardFields(
-            fareEgp = if (fares.size == 1) fares.first() else null,
+            fareEgp = if (rejection == null) candidateFare else null,
             fareCandidates = fares.size,
+            fareRejectedReason = rejection,
             tripKm = tripKmResolved.value,
             tripKmAmbiguous = tripKmResolved.ambiguous,
             pickupKm = pickupKmResolved.value,
@@ -191,10 +209,28 @@ internal object UberCardOfferExtractor {
             rawUnlabelledMinutes = unlabelledMinutes,
             rawHours = rawHours,
             pickupTimeBelowOneMinute = belowOneMinute && pickupMinutes.isEmpty(),
-            displayedReturnPerKm = if (returnPerKm.size == 1) returnPerKm.first() else null,
+            displayedReturnPerKm = displayedRate,
             paymentCash = cash,
             serviceFeeLabelSeen = serviceFee,
         )
+    }
+
+    /** Above this a single Uber offer fare is not plausible; such a value is held back, never saved as the fare. */
+    internal const val MAX_PLAUSIBLE_FARE_EGP = 2000.0
+
+    /** Uber shows displayed rate = fare / (pickup km + trip km). Verified on four real cards within 0.1%. */
+    internal const val RATE_CHECK_TOLERANCE = 0.03
+
+    /**
+     * Returns null when the fare is consistent with the rest of the card, or the reason it must be held back.
+     * With a displayed rate, the fare must equal rate x (pickup km + trip km) within [RATE_CHECK_TOLERANCE].
+     */
+    internal fun validateFare(fare: Double, rate: Double?, pickupKm: Double?, tripKm: Double?): String? {
+        if (fare <= 0.0 || fare > MAX_PLAUSIBLE_FARE_EGP) return "fare_implausible"
+        if (rate == null) return null
+        if (pickupKm == null || tripKm == null) return "fare_unverified"
+        val expected = rate * (pickupKm + tripKm)
+        return if (kotlin.math.abs(fare - expected) > RATE_CHECK_TOLERANCE * fare) "fare_inconsistent" else null
     }
 
     private data class Resolved(val value: Double?, val ambiguous: Boolean)
@@ -215,13 +251,16 @@ internal object UberCardOfferExtractor {
      * missing field is left out and the parser reports it as missing.
      */
     fun canonicalText(fields: UberCardFields): String? {
-        val fare = fields.fareEgp ?: return null
+        val fare = fields.fareEgp
         val hasTripSignal = listOf(
             fields.rawTripKm, fields.rawPickupKm, fields.rawTripMinutes, fields.rawPickupMinutes,
             fields.rawUnlabelledKm, fields.rawUnlabelledMinutes, fields.rawHours,
         ).any { it.isNotEmpty() }
         if (!hasTripSignal) return null
-        val parts = mutableListOf("Fare: ${format(fare)} EGP")
+        // Fare held back (rejected, or ambiguous): keep the labelled values and mark the offer for manual review.
+        // The marker has no amount, so the analyzer reports the fare as missing and nothing is guessed.
+        if (fare == null && fields.fareRejectedReason == null && fields.fareCandidates <= 1) return null
+        val parts = mutableListOf(if (fare != null) "Fare: ${format(fare)} EGP" else "Trip offer (fare not verified)")
         fields.tripKm?.let { parts += "Trip distance: ${format(it)} km" }
         fields.pickupKm?.let { parts += "Pickup distance: ${format(it)} km" }
         fields.tripMinutes?.let { parts += "Trip duration: ${format(it)} min" }
