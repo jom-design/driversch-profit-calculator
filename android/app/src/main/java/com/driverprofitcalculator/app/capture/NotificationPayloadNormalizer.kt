@@ -23,6 +23,8 @@ data class NormalizedNotificationPayload(
     val capturedAt: String,
     val offer: NormalizedRideOffer,
     val analysis: NativeTripAnalysis,
+    /** Instant decision for this capture event: Accept / Reject / Insufficient data, with timings. */
+    val instant: InstantDecision? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("notificationId", notificationId)
@@ -32,6 +34,7 @@ data class NormalizedNotificationPayload(
         .put("capturedAt", capturedAt)
         .put("offer", offer.toJson())
         .put("analysis", analysis.toJson())
+        .put("instantDecision", instant?.toJson() ?: JSONObject.NULL)
 }
 
 object NotificationPayloadNormalizer {
@@ -51,6 +54,7 @@ object NotificationPayloadNormalizer {
         postedAt: Long,
         capturedAt: Long = postedAt,
         analysisConfig: TripAnalysisConfig? = null,
+        filterRules: Map<String, Map<FilterKey, FilterRule>> = emptyMap(),
     ): NormalizedNotificationPayload? {
         val provider = ProviderRegistry.forPackage(packageName) ?: return null
         val cleanTitle = title.trim().take(300)
@@ -59,7 +63,15 @@ object NotificationPayloadNormalizer {
             !TripOfferParser.isOfferCandidate(provider, cleanTitle, cleanText)
         ) return null
         val offer = TripOfferParser.parse(provider, cleanTitle, cleanText)
+        val startNanos = System.nanoTime()
         val analysis = TripOfferAnalyzer.analyze(offer, analysisConfig)
+        val filter = OfferFilterEvaluator.evaluate(offer, analysis, filterRules[offer.providerId] ?: emptyMap())
+        val instant = InstantDecisionRules.build(
+            analysis = analysis,
+            filter = filter,
+            sincePostedMs = (capturedAt - postedAt).coerceAtLeast(0),
+            decideNanos = System.nanoTime() - startNanos,
+        )
         return NormalizedNotificationPayload(
             notificationId = idFor(packageName, key),
             packageName = packageName,
@@ -70,6 +82,7 @@ object NotificationPayloadNormalizer {
             capturedAt = isoUtc(capturedAt),
             offer = offer,
             analysis = analysis,
+            instant = instant,
         )
     }
 

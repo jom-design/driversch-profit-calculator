@@ -11,6 +11,7 @@ import com.driverprofitcalculator.app.capture.EncryptedNotificationStore
 import com.driverprofitcalculator.app.capture.EventJournal
 import com.driverprofitcalculator.app.capture.NotificationCaptureService
 import com.driverprofitcalculator.app.capture.NotificationSpeechPreferences
+import com.driverprofitcalculator.app.capture.OfferFilterPreferences
 import com.driverprofitcalculator.app.capture.ProviderPreferences
 import com.driverprofitcalculator.app.capture.ProviderRegistry
 import com.driverprofitcalculator.app.capture.TripAnalysisPreferences
@@ -70,6 +71,8 @@ class AndroidBridge(private val activity: MainActivity, private val voice: Nativ
     @JavascriptInterface fun acknowledgeNotification(id: String): Boolean = EncryptedNotificationStore(context).acknowledge(id)
     @JavascriptInterface fun setTripAnalysisSettings(json: String): Boolean =
         TripAnalysisPreferences(context).saveFromJson(json)
+    @JavascriptInterface fun setOfferFilterSettings(json: String): Boolean =
+        OfferFilterPreferences(context).saveFromJson(json)
     /** Full in-process synthetic capture pipeline test. It does not post a system notification or write a fake offer to the real inbox. */
     @JavascriptInterface fun runSyntheticUberParserTest(): String {
         val diagnostics = CaptureDiagnostics(context)

@@ -278,5 +278,6 @@ internal class CaptureRuntime(context: Context) {
         isProviderEnabled = { id -> ProviderPreferences.enabled(context, id) },
         counters = diagnostics,
         analysisConfig = { TripAnalysisPreferences(context).load() },
+        filterRules = { OfferFilterPreferences(context).load() },
     )
 }

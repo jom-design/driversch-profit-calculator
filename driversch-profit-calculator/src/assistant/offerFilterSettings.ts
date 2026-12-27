@@ -69,12 +69,24 @@ export function loadAllProviderFilterSettings(storage?: Pick<Storage, 'getItem'>
 
 export function saveAllProviderFilterSettings(settings: AllProviderFilterSettings, storage?: Pick<Storage, 'setItem'>): boolean {
   try {
+    const normalized = normalizeAllProviderFilterSettings(settings)
     const target = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
     if (!target) return false
-    target.setItem('smart-driver-filter-settings-v1', JSON.stringify(normalizeAllProviderFilterSettings(settings)))
+    target.setItem('smart-driver-filter-settings-v1', JSON.stringify(normalized))
+    if (storage === undefined) mirrorFilterSettingsToAndroid(normalized)
     return true
   } catch {
     return false
+  }
+}
+
+/** Copies the filter rules to the Android capture layer so instant decisions use the same thresholds. */
+function mirrorFilterSettingsToAndroid(settings: AllProviderFilterSettings): void {
+  try {
+    const bridge = (globalThis as { DriverAndroid?: { setOfferFilterSettings?: (json: string) => boolean } }).DriverAndroid
+    bridge?.setOfferFilterSettings?.(JSON.stringify(settings))
+  } catch {
+    // The web app keeps working without the native bridge.
   }
 }
 
